@@ -8,3 +8,10 @@ Goal: Remove any local path and secret before public release
 - Changes: added ignore rules for .env variants, key/certificate files, Python caches, and editor state; added the minimal ATHENA audit trail. The untracked local ATHENA launcher was deliberately excluded because it contained a machine-specific path.
 - Decisions: D-20260730-1432.
 - Risks / open questions: no confirmed secret or identifying local-path exposure was found, so no history rewrite or credential rotation is required from this audit. Public visibility and push remain user-controlled.
+
+## S-20260730-1437
+Skills: athena, git-workflow-automation
+Goal: Remove any local path and secret before public release
+
+- Commit: f29c1508346e52ad0b1adc0983891900ba2b3b18 — T-003: harden public-release hygiene (Feature: 20260730-public-release-hygiene).
+- Final reconciliation: spec marked Done; PRD shipped record cites the commit and feature notes.

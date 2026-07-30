@@ -1,6 +1,6 @@
 # Feature Spec: 20260730-public-release-hygiene
 
-Status: Active
+Status: Done
 Created: 2026-07-30 14:32
 Inputs: CR-20260730-1432
 Decisions: D-20260730-1432

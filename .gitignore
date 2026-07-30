@@ -17,3 +17,6 @@ __pycache__/
 *.pyc
 .idea/
 .vscode/
+
+# Generated ATHENA navigation index
+/docs/athena-index.md
