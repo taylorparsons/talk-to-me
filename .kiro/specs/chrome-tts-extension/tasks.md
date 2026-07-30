@@ -130,7 +130,7 @@ This plan implements a Chrome extension that sends selected text to the Piper TT
     - List the extension's permissions and what they're used for
     - _Requirements: 11.1_
 
-- [-] 9. Final checkpoint
+- [x] 9. Final checkpoint
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes
