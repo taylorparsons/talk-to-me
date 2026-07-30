@@ -3,6 +3,7 @@ name = "piper-tts-reader"
 version = "0.1.0"
 edition = "2021"
 description = "A lightweight macOS desktop TTS reader using Piper"
+license = "MIT"
 
 [dependencies]
 eframe = "0.31"
