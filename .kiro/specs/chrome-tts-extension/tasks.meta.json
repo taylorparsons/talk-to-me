@@ -1,0 +1,314 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Add tiny_http dependency to Cargo.toml": [
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785439593938
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785439602547
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785439648039
+      }
+    ],
+    "1.2 Create `src/http_server.rs` module with request/response data models": [
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785439594063
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785439652996
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441071768
+      }
+    ],
+    "2.1 Implement CORS validation and preflight handling": [
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785439594131
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441077510
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441152468
+      }
+    ],
+    "2.2 Implement POST /speak endpoint handler": [
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785439594191
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441158036
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441256700
+      }
+    ],
+    "2.3 Implement GET /status endpoint handler": [
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785439594254
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441158510
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441257402
+      }
+    ],
+    "2.4 Implement POST /stop endpoint handler": [
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785439594313
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441159302
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441258197
+      }
+    ],
+    "3.1 Add `speak_external_text` method to AppState": [
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785439594357
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441078319
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441153266
+      }
+    ],
+    "4. Checkpoint - Core server logic": [
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785439594426
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441274167
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441280127
+      }
+    ],
+    "5.1 Implement server start/stop lifecycle in `http_server.rs`": [
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785439594476
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441294592
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441432799
+      }
+    ],
+    "5.2 Integrate server startup into `main.rs`": [
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785439594519
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441439146
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441549420
+      }
+    ],
+    "6. Checkpoint - Server integration": [
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785439594539
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441556473
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441560634
+      }
+    ],
+    "7.1 Create extension manifest and directory structure": [
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785439594556
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785439653792
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441072494
+      }
+    ],
+    "7.2 Implement background.js service worker": [
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785439594573
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441295529
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441433293
+      }
+    ],
+    "8.1 Add 503 response for no-voice-available in /speak handler": [
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785439594588
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441440150
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441550853
+      }
+    ],
+    "8.2 Update README.md with Chrome extension installation instructions": [
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785439594604
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441441083
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441551586
+      }
+    ],
+    "9. Final checkpoint": [
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785439594620
+      },
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441561441
+      }
+    ],
+    "1. Add dependency and create HTTP server module skeleton": [
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441071814
+      }
+    ],
+    "3. Implement AppState integration": [
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441153292
+      }
+    ],
+    "2. Implement HTTP server core logic": [
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441258254
+      }
+    ],
+    "7. Create Chrome extension": [
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441433435
+      }
+    ],
+    "5. Wire HTTP server into application lifecycle": [
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441549476
+      }
+    ],
+    "8. Final wiring and documentation": [
+      {
+        "executionId": "08143b1a-7b12-4f69-891c-ca221dcdc499",
+        "chatSessionId": "sess_44ce754a-144b-4632-bab1-86e93fa42256",
+        "timestamp": 1785441551669
+      }
+    ]
+  }
+}

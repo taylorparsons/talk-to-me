@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Read with Piper",
+  "version": "1.0",
+  "description": "Send selected text to Piper TTS Reader for text-to-speech playback",
+  "permissions": ["contextMenus", "notifications"],
+  "host_permissions": ["http://127.0.0.1:7845/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

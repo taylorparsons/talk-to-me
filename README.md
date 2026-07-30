@@ -87,6 +87,33 @@ cargo build --release
 - Settings file (speed): `~/.config/piper-reader/settings.json`
 - Piper binary: auto-detected from PATH or common locations (`/opt/homebrew/bin/piper`, `/usr/local/bin/piper`)
 
+## Chrome Extension
+
+A Chrome extension is included that adds "Read with Piper" to your right-click context menu. Select text on any webpage, right-click, and the app will read it aloud.
+
+### Install the Extension
+
+1. Make sure the Piper TTS Reader app is running (`./target/release/piper-tts-reader`)
+2. Open Chrome and navigate to `chrome://extensions/`
+3. Enable "Developer mode" (toggle in top-right)
+4. Click "Load unpacked"
+5. Select the `chrome-extension/` directory from this project
+6. The "Read with Piper" option will now appear in right-click menus when text is selected
+
+### How It Works
+
+- The extension sends selected text to the desktop app via a local HTTP server (127.0.0.1:7845)
+- The app must be running for the extension to work
+- New selections preempt any currently-playing audio
+- The extension shows error notifications if the app isn't running or if something goes wrong
+
+### Permissions
+
+The extension requests minimal permissions:
+- **contextMenus** — adds the right-click menu entry
+- **notifications** — shows error/status notifications
+- **host_permissions (127.0.0.1:7845)** — communicates with the local app only
+
 ## Notes
 
 - First playback takes longer as Piper loads the ONNX model (~10-20s depending on model size)

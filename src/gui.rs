@@ -1,40 +1,33 @@
 use crate::app_state::AppState;
 use crate::models::{AppStatus, SpeedSettings, TextSpan};
 use crate::settings::Settings;
-use crate::voice_manager;
 use eframe::App;
 use egui::{Color32, RichText, ScrollArea, TextEdit};
+use std::sync::{Arc, Mutex};
 
 const MAX_TEXT_LENGTH: usize = 100_000;
 
 /// Main application struct implementing eframe::App.
 pub struct PiperReaderApp {
-    state: AppState,
+    state: Arc<Mutex<AppState>>,
 }
 
-impl Default for PiperReaderApp {
-    fn default() -> Self {
-        // Load settings
-        let settings = Settings::load();
-
-        // Discover voices
-        let models_dir = voice_manager::default_models_dir();
-        let voices = voice_manager::discover_voices(&models_dir);
-
-        let state = AppState::new(voices, settings.length_scale);
-
+impl PiperReaderApp {
+    pub fn new(state: Arc<Mutex<AppState>>) -> Self {
         Self { state }
     }
 }
 
 impl App for PiperReaderApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        let mut state = self.state.lock().unwrap();
+
         // Poll state each frame
-        self.state.update();
+        state.update();
 
         // Request repaint during active states
         if matches!(
-            self.state.status,
+            state.status,
             AppStatus::Playing | AppStatus::Synthesizing { .. }
         ) {
             ctx.request_repaint();
@@ -46,7 +39,7 @@ impl App for PiperReaderApp {
 
             // Text input area
             ui.label("Text to read:");
-            let mut text = self.state.text.clone();
+            let mut text = state.text.clone();
             let response = ui.add(
                 TextEdit::multiline(&mut text)
                     .desired_rows(8)
@@ -58,17 +51,17 @@ impl App for PiperReaderApp {
                 if text.len() > MAX_TEXT_LENGTH {
                     text.truncate(MAX_TEXT_LENGTH);
                 }
-                self.state.text = text;
+                state.text = text;
             }
 
             // Character count
             ui.horizontal(|ui| {
                 ui.label(format!(
                     "{} / {} characters",
-                    self.state.text.len(),
+                    state.text.len(),
                     MAX_TEXT_LENGTH
                 ));
-                if self.state.text.len() >= MAX_TEXT_LENGTH {
+                if state.text.len() >= MAX_TEXT_LENGTH {
                     ui.colored_label(Color32::RED, "Maximum length reached");
                 }
             });
@@ -78,30 +71,29 @@ impl App for PiperReaderApp {
             // Controls row: Voice selection
             ui.horizontal(|ui| {
                 ui.label("Voice:");
-                if self.state.voices.is_empty() {
+                if state.voices.is_empty() {
                     ui.label(
                         RichText::new("No voices available. Place .onnx + .onnx.json files in ~/.local/share/piper-reader/models/")
                             .color(Color32::from_rgb(200, 100, 0)),
                     );
                 } else {
-                    let selected_name = self
-                        .state
+                    let selected_name = state
                         .voices
-                        .get(self.state.selected_voice_index)
+                        .get(state.selected_voice_index)
                         .map(|v| v.to_string())
                         .unwrap_or_else(|| "Select...".to_string());
 
-                    let mut new_index = self.state.selected_voice_index;
+                    let mut new_index = state.selected_voice_index;
                     egui::ComboBox::from_id_salt("voice_select")
                         .selected_text(&selected_name)
                         .show_ui(ui, |ui| {
-                            for (i, voice) in self.state.voices.iter().enumerate() {
+                            for (i, voice) in state.voices.iter().enumerate() {
                                 let label = voice.to_string();
                                 ui.selectable_value(&mut new_index, i, &label);
                             }
                         });
-                    if new_index != self.state.selected_voice_index {
-                        self.state.on_voice_selected(new_index);
+                    if new_index != state.selected_voice_index {
+                        state.on_voice_selected(new_index);
                     }
                 }
             });
@@ -111,7 +103,7 @@ impl App for PiperReaderApp {
             // Speed control
             ui.horizontal(|ui| {
                 ui.label("Speed:");
-                let mut length_scale = self.state.speed_control.get_length_scale();
+                let mut length_scale = state.speed_control.get_length_scale();
                 let slider = egui::Slider::new(
                     &mut length_scale,
                     SpeedSettings::MIN..=SpeedSettings::MAX,
@@ -122,44 +114,43 @@ impl App for PiperReaderApp {
                     format!("{:.1}x", multiplier)
                 });
 
-                let enabled = self.state.speed_control.is_adjustable();
+                let enabled = state.speed_control.is_adjustable();
                 ui.add_enabled(enabled, slider);
 
-                if (length_scale - self.state.speed_control.get_length_scale()).abs() > f32::EPSILON
-                {
-                    self.state.on_speed_changed(length_scale);
+                if (length_scale - state.speed_control.get_length_scale()).abs() > f32::EPSILON {
+                    state.on_speed_changed(length_scale);
                     // Persist the new speed setting
                     let settings = Settings { length_scale };
                     let _ = settings.save();
                 }
 
-                ui.label(self.state.speed_control.get_display_label());
+                ui.label(state.speed_control.get_display_label());
             });
 
             ui.add_space(12.0);
 
             // Play/Stop buttons and status
             ui.horizontal(|ui| {
-                let can_play = matches!(self.state.status, AppStatus::Idle);
+                let can_play = matches!(state.status, AppStatus::Idle);
                 let can_stop = matches!(
-                    self.state.status,
+                    state.status,
                     AppStatus::Playing | AppStatus::Synthesizing { .. }
                 );
 
                 if ui.add_enabled(can_play, egui::Button::new("▶ Play")).clicked() {
-                    self.state.on_play_clicked();
+                    state.on_play_clicked();
                 }
 
                 if ui
                     .add_enabled(can_stop, egui::Button::new("⏹ Stop"))
                     .clicked()
                 {
-                    self.state.on_stop_clicked();
+                    state.on_stop_clicked();
                 }
 
                 // Status display
                 ui.add_space(16.0);
-                match &self.state.status {
+                match &state.status {
                     AppStatus::Idle => {
                         ui.label("Ready");
                     }
@@ -179,7 +170,7 @@ impl App for PiperReaderApp {
             ui.add_space(12.0);
 
             // Error display with dismiss button
-            let error_message = if let AppStatus::Error { message } = &self.state.status {
+            let error_message = if let AppStatus::Error { message } = &state.status {
                 Some(message.clone())
             } else {
                 None
@@ -188,20 +179,20 @@ impl App for PiperReaderApp {
                 ui.group(|ui| {
                     ui.colored_label(Color32::RED, format!("Error: {}", msg));
                     if ui.button("Dismiss").clicked() {
-                        self.state.dismiss_error();
+                        state.dismiss_error();
                     }
                 });
                 ui.add_space(8.0);
             }
 
             // Read-along display
-            if matches!(self.state.status, AppStatus::Playing)
-                || self.state.current_highlight.is_some()
+            if matches!(state.status, AppStatus::Playing)
+                || state.current_highlight.is_some()
             {
                 ui.separator();
                 ui.label("Read-along:");
-                let text = self.state.text.clone();
-                let highlight = self.state.current_highlight.clone();
+                let text = state.text.clone();
+                let highlight = state.current_highlight.clone();
                 render_highlighted_text(ui, &text, &highlight);
             }
         });

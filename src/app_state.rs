@@ -152,6 +152,29 @@ impl AppState {
         }
     }
 
+    /// Called by the HTTP server when text arrives from the Chrome extension.
+    /// Stops any current playback, sets new text, and starts playing.
+    /// Returns Ok(()) on success or Err(reason) if voices not available.
+    pub fn speak_external_text(&mut self, text: String) -> Result<(), String> {
+        // Check that voices are available
+        if self.voices.is_empty() {
+            return Err("No voice models available".to_string());
+        }
+
+        // Stop current playback if active (preemption)
+        if matches!(self.status, AppStatus::Playing | AppStatus::Synthesizing { .. }) {
+            self.on_stop_clicked();
+        }
+
+        // Set the new text
+        self.text = text;
+
+        // Trigger playback (reuses existing on_play_clicked logic)
+        self.on_play_clicked();
+
+        Ok(())
+    }
+
     /// Drain available chunks from the channel and handle state transitions.
     fn poll_chunks_and_maybe_transition(&mut self) {
         // Collect chunks to avoid borrow issues with self.chunk_rx

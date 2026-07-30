@@ -117,3 +117,9 @@ impl Default for AudioPlayer {
         })
     }
 }
+
+// SAFETY: AudioPlayer is always accessed behind a Mutex, guaranteeing exclusive access.
+// The non-Send types (OutputStream from cpal) are never concurrently accessed.
+// This is required to share AppState between the GUI thread and the HTTP server thread.
+unsafe impl Send for AudioPlayer {}
+unsafe impl Sync for AudioPlayer {}
