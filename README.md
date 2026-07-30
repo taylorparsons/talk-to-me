@@ -11,6 +11,27 @@ A lightweight macOS desktop app built in Rust that reads text aloud using Piper 
 - Streaming synthesis — audio starts playing after model loads, no waiting for full text
 - Low memory footprint (shells out to Piper CLI, doesn't embed ONNX runtime)
 
+## Quick Setup
+
+Run the setup script to install all dependencies and build the release binary in one step:
+
+```bash
+./setup.sh
+```
+
+This will:
+- Check for and install Homebrew (if missing, provides instructions)
+- Install the Rust toolchain via rustup (if missing)
+- Install Piper TTS via Homebrew (if missing)
+- Download a default voice model (en_US-amy-medium) if none are installed
+- Build the optimized release binary
+
+After setup completes, run the app:
+
+```bash
+./target/release/piper-tts-reader
+```
+
 ## Prerequisites
 
 - macOS
