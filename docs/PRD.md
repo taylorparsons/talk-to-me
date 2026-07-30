@@ -5,7 +5,10 @@
 - FR-001: The repository must be audited for credentials and machine-specific local paths in tracked content and reachable Git history before public release. (Sources: CR-20260730-1432; D-20260730-1432)
 - FR-002: Confirmed credentials and identifying local paths must be removed or redacted from the current tree and reachable history without removing portable configuration examples. (Sources: CR-20260730-1432; D-20260730-1432)
 - FR-003: The repository must prevent common local secrets and build artifacts from being newly tracked, and final scans must report the evidence. (Sources: CR-20260730-1432)
+- FR-004: New untracked documentation artifacts under `docs/` must be ignored by Git. (Sources: CR-20260730-1446)
+- FR-005: New untracked Kiro workspace artifacts under `.kiro/` must be ignored by Git. (Sources: CR-20260730-1447)
 
 ## Shipped
 
 - Public-release hygiene completed: tracked content and reachable history were scanned with no confirmed secret or identifying local-path exposure; `.gitignore` now covers common local secrets and artifacts. Evidence: `f29c150`, `docs/specs/20260730-public-release-hygiene/notes.md`. (Sources: CR-20260730-1432; D-20260730-1432)
+- Local generated documentation and Kiro workspace files are ignored for future untracked paths. Evidence: `.gitignore`, `docs/specs/20260730-public-release-hygiene/notes.md`. (Sources: CR-20260730-1446; CR-20260730-1447)
