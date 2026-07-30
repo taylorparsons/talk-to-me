@@ -2,3 +2,18 @@
 *.swp
 *.swo
 .DS_Store
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local caches and editor state
+__pycache__/
+*.pyc
+.idea/
+.vscode/
