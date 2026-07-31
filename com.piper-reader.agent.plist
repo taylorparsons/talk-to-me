@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.piper-reader.agent</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Volumes/T9/code/TALK_TO_ME/target/release/piper-tts-reader</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <false/>
+    <key>StandardOutPath</key>
+    <string>/tmp/piper-reader.log</string>
+    <key>StandardErrorPath</key>
+    <string>/tmp/piper-reader.err</string>
+</dict>
+</plist>
