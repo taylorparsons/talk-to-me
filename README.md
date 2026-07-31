@@ -32,6 +32,12 @@ After setup completes, run the app:
 ./target/release/piper-tts-reader
 ```
 
+To have it start automatically on login (recommended for Chrome extension use):
+
+```bash
+./install-agent.sh
+```
+
 ## Prerequisites
 
 - macOS
@@ -93,7 +99,7 @@ A Chrome extension is included that adds "Read with Piper" to your right-click c
 
 ### Install the Extension
 
-1. Make sure the Piper TTS Reader app is running (`./target/release/piper-tts-reader`)
+1. Make sure the Piper TTS Reader app is running (install the Launch Agent below for auto-start, or run manually)
 2. Open Chrome and navigate to `chrome://extensions/`
 3. Enable "Developer mode" (toggle in top-right)
 4. Click "Load unpacked"
@@ -113,6 +119,53 @@ The extension requests minimal permissions:
 - **contextMenus** — adds the right-click menu entry
 - **notifications** — shows error/status notifications
 - **host_permissions (127.0.0.1:7845)** — communicates with the local app only
+
+## Auto-Start (Launch Agent)
+
+To have the app start automatically on login (required for the Chrome extension to work without manual launching):
+
+```bash
+./install-agent.sh
+```
+
+This will:
+- Copy the release binary to `/usr/local/bin/piper-tts-reader`
+- Install a macOS Launch Agent that starts the app at login
+- Start the app immediately
+
+The app runs in the background with the HTTP server listening on port 7845, ready for the Chrome extension.
+
+### Managing the Launch Agent
+
+```bash
+# Check if it's running
+launchctl list | grep piper
+
+# Stop it
+launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.piper-reader.agent.plist
+
+# Restart it
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.piper-reader.agent.plist
+
+# Uninstall completely
+launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.piper-reader.agent.plist
+rm ~/Library/LaunchAgents/com.piper-reader.agent.plist
+rm /usr/local/bin/piper-tts-reader
+```
+
+### Updating After a Rebuild
+
+If you rebuild the app, re-run the install script to update the installed binary:
+
+```bash
+cargo build --release
+./install-agent.sh
+```
+
+### Logs
+
+- stdout: `/tmp/piper-reader.log`
+- stderr: `/tmp/piper-reader.err`
 
 ## Notes
 
