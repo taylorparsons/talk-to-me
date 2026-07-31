@@ -11,6 +11,12 @@ A lightweight macOS desktop app built in Rust that reads text aloud using Piper 
 - Streaming synthesis — audio starts playing after model loads, no waiting for full text
 - Low memory footprint (shells out to Piper CLI, doesn't embed ONNX runtime)
 
+## Performance
+
+- **Zero-copy text rendering** — the GUI borrows the editor buffer directly instead of cloning it every frame
+- **Arc\<str\> playback snapshot** — when you press Play, the current text is captured as an immutable `Arc<str>` shared cheaply (O(1) refcount bump) with the synthesis thread; no full-string allocations per frame
+- **Property-based tests** — proptest validates snapshot correctness, immutability during playback, buffer-length invariants, and stop-reset behavior across thousands of randomized inputs
+
 ## Quick Setup
 
 Run the setup script to install all dependencies and build the release binary in one step:
@@ -75,6 +81,9 @@ cargo run
 # Release mode (optimized, faster startup)
 cargo build --release
 ./target/release/piper-tts-reader
+
+# Run tests
+cargo test
 ```
 
 ## Usage

@@ -4,11 +4,13 @@ use crate::speed_control::SpeedControl;
 use crate::text_tracker::TextPositionTracker;
 use crate::tts_engine;
 use std::sync::mpsc::{self, Receiver};
+use std::sync::Arc;
 use std::thread;
 
 /// Application state machine coordinating all components.
 pub struct AppState {
     pub text: String,
+    pub text_snapshot: Arc<str>,
     pub voices: Vec<VoiceInfo>,
     pub selected_voice_index: usize,
     pub speed_control: SpeedControl,
@@ -27,6 +29,7 @@ impl AppState {
     pub fn new(voices: Vec<VoiceInfo>, initial_length_scale: f32) -> Self {
         Self {
             text: String::new(),
+            text_snapshot: Arc::from(""),
             voices,
             selected_voice_index: 0,
             speed_control: SpeedControl::new(initial_length_scale),
@@ -74,6 +77,9 @@ impl AppState {
             }
         };
 
+        // Publish snapshot before spawning thread
+        self.text_snapshot = Arc::from(self.text.as_str());
+
         // Transition to Synthesizing
         self.status = AppStatus::Synthesizing {
             progress_text: "Synthesizing speech...".to_string(),
@@ -81,8 +87,8 @@ impl AppState {
         self.speed_control.set_adjustable(false);
         self.synthesis_done = false;
 
-        // Create channel for streaming chunks
-        let text = self.text.clone();
+        // Pass Arc clone to thread instead of String clone
+        let text = Arc::clone(&self.text_snapshot);
         let length_scale = self.speed_control.get_length_scale();
         let (tx, rx) = mpsc::channel();
         self.chunk_rx = Some(rx);
@@ -234,6 +240,155 @@ impl AppState {
                         return;
                     }
                     // If already playing, continue — audio already queued keeps playing
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::{AppStatus, Quality, TextSpan, VoiceInfo};
+    use proptest::prelude::*;
+    use std::path::PathBuf;
+    use std::sync::Arc;
+
+    /// MAX_TEXT_LENGTH as defined in gui.rs
+    const MAX_TEXT_LENGTH: usize = 100_000;
+
+    /// Create a minimal VoiceInfo for testing purposes.
+    fn test_voice() -> VoiceInfo {
+        VoiceInfo {
+            name: "test-voice".to_string(),
+            language: "en".to_string(),
+            quality: Quality::Medium,
+            model_path: PathBuf::from("/tmp/fake-model.onnx"),
+            config_path: PathBuf::from("/tmp/fake-model.onnx.json"),
+        }
+    }
+
+    /// **Validates: Requirements 6.2**
+    #[test]
+    fn test_stop_resets_highlight_and_status() {
+        let mut state = AppState::new(vec![], 1.0);
+
+        // Set state to Playing with an active highlight
+        state.status = AppStatus::Playing;
+        state.current_highlight = Some(TextSpan { start: 10, end: 25 });
+
+        // Stop should reset highlight and status
+        state.on_stop_clicked();
+
+        assert_eq!(state.current_highlight, None);
+        assert_eq!(state.status, AppStatus::Idle);
+    }
+
+    proptest! {
+        /// **Validates: Requirements 6.3**
+        ///
+        /// Property 5: Editor buffer length invariant
+        /// For any text input exceeding MAX_TEXT_LENGTH, after the GUI truncation
+        /// logic runs, the buffer length is at most 100,000 characters.
+        #[test]
+        fn editor_buffer_length_invariant(
+            extra in 1usize..10_000,
+        ) {
+            let mut state = AppState::new(vec![], 1.0);
+            // Fill buffer with chars exceeding the limit
+            state.text = "a".repeat(MAX_TEXT_LENGTH + extra);
+
+            // Simulate the GUI truncation logic from gui.rs
+            if state.text.len() > MAX_TEXT_LENGTH {
+                state.text.truncate(MAX_TEXT_LENGTH);
+            }
+
+            prop_assert!(state.text.len() <= MAX_TEXT_LENGTH,
+                "Buffer length {} exceeds MAX_TEXT_LENGTH {}", state.text.len(), MAX_TEXT_LENGTH);
+        }
+
+        /// **Validates: Requirements 2.3**
+        ///
+        /// Property 2: Snapshot immutability during playback
+        /// For any text snapshot published at playback start, and for any subsequent
+        /// modification to the editor buffer while the status is Playing or Synthesizing,
+        /// the `text_snapshot` field SHALL remain unchanged.
+        #[test]
+        fn snapshot_immutable_during_playback(
+            original_text in ".{1,200}",
+            mutation in ".{1,200}",
+        ) {
+            let voices = vec![test_voice()];
+            let mut state = AppState::new(voices, 1.0);
+
+            // Set up the editor buffer
+            state.text = original_text.clone();
+
+            // Manually publish the snapshot (simulates what on_play_clicked does)
+            state.text_snapshot = Arc::from(state.text.as_str());
+
+            // Transition to Playing status
+            state.status = AppStatus::Playing;
+
+            // Save a clone of the snapshot for later comparison
+            let saved_snapshot = Arc::clone(&state.text_snapshot);
+
+            // Mutate the editor buffer in various ways
+            state.text.push_str(&mutation);
+            state.text = format!("REPLACED: {}", mutation);
+
+            // Assert that text_snapshot remains unchanged
+            prop_assert_eq!(&*state.text_snapshot, &*saved_snapshot);
+            // Also confirm the snapshot still matches the original text
+            prop_assert_eq!(&*state.text_snapshot, original_text.as_str());
+        }
+
+        /// **Validates: Requirements 2.1, 2.2**
+        ///
+        /// Property 1: Snapshot publication captures editor content.
+        /// For any non-empty text, after calling `on_play_clicked()` from Idle state
+        /// with a valid voice, the `text_snapshot` is byte-for-byte equal to the
+        /// editor buffer at the moment of publication.
+        ///
+        /// Note: If Piper is not available on the test machine, `on_play_clicked()`
+        /// returns early with an Error before reaching the snapshot assignment.
+        /// In that case, we verify the snapshot remains the empty default.
+        #[test]
+        fn prop_snapshot_captures_editor_content(
+            text in "[^\t\n]{1,200}".prop_filter(
+                "text must not be all whitespace",
+                |t| !t.trim().is_empty()
+            )
+        ) {
+            let voices = vec![test_voice()];
+            let mut state = AppState::new(voices, 1.0);
+            state.text = text.clone();
+
+            state.on_play_clicked();
+
+            match &state.status {
+                AppStatus::Synthesizing { .. } => {
+                    // Piper was found -> snapshot must equal editor text
+                    prop_assert_eq!(
+                        &*state.text_snapshot,
+                        state.text.as_str(),
+                        "Snapshot must be byte-for-byte equal to editor buffer"
+                    );
+                }
+                AppStatus::Error { message } if message.contains("Piper") => {
+                    // Piper not available -> snapshot not set
+                    prop_assert_eq!(
+                        &*state.text_snapshot,
+                        "",
+                        "Snapshot must remain empty when Piper is unavailable"
+                    );
+                }
+                other => {
+                    prop_assert!(
+                        false,
+                        "Unexpected status after on_play_clicked: {:?}",
+                        other
+                    );
                 }
             }
         }

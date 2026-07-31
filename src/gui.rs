@@ -42,27 +42,18 @@ impl App for PiperReaderApp {
             let available_height = ui.available_height();
             let text_area_height = (available_height * 0.5).max(100.0); // 50% of remaining space, min 100px
 
-            let mut text = state.text.clone();
-            let mut text_changed = false;
-
-            ScrollArea::vertical()
+            let scroll_output = ScrollArea::vertical()
                 .max_height(text_area_height)
                 .show(ui, |ui| {
-                    let response = ui.add(
-                        TextEdit::multiline(&mut text)
+                    ui.add(
+                        TextEdit::multiline(&mut state.text)
                             .desired_width(f32::INFINITY)
                             .hint_text("Paste or type text here..."),
-                    );
-                    if response.changed() {
-                        text_changed = true;
-                    }
+                    )
                 });
 
-            if text_changed {
-                if text.len() > MAX_TEXT_LENGTH {
-                    text.truncate(MAX_TEXT_LENGTH);
-                }
-                state.text = text;
+            if scroll_output.inner.changed() && state.text.len() > MAX_TEXT_LENGTH {
+                state.text.truncate(MAX_TEXT_LENGTH);
             }
 
             // Character count
@@ -202,9 +193,9 @@ impl App for PiperReaderApp {
             {
                 ui.separator();
                 ui.label("Read-along:");
-                let text = state.text.clone();
+                let snapshot: &str = &state.text_snapshot;
                 let highlight = state.current_highlight.clone();
-                render_highlighted_text(ui, &text, &highlight);
+                render_highlighted_text(ui, snapshot, &highlight);
             }
         });
     }
