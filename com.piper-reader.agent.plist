@@ -6,7 +6,7 @@
     <string>com.piper-reader.agent</string>
     <key>ProgramArguments</key>
     <array>
-        <string>/Volumes/T9/code/TALK_TO_ME/target/release/piper-tts-reader</string>
+        <string>/usr/local/bin/piper-tts-reader</string>
     </array>
     <key>RunAtLoad</key>
     <true/>
