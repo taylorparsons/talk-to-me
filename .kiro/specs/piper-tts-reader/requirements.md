@@ -42,7 +42,7 @@ Piper TTS Reader is a lightweight macOS desktop application that provides text-t
 1. WHEN the Application starts, THE Voice_Manager SHALL scan the Models_Directory for Voice_Model files, where the Models_Directory is located at `~/.local/share/piper-reader/models/`
 2. WHEN scanning the Models_Directory, THE Voice_Manager SHALL identify valid Voice_Model files as pairs where an `.onnx` model file and a `.json` configuration file share the same filename stem (e.g., `en_US-amy-medium.onnx` and `en_US-amy-medium.onnx.json`)
 3. WHEN valid Voice_Model files are found, THE Application SHALL populate a voice selection dropdown with the discovered voices displaying name, language, and quality as parsed from the `.json` configuration file
-4. IF no valid Voice_Model files are found in the Models_Directory, THEN THE Application SHALL display a message indicating no voices are available and where to obtain them
+4. IF no valid Voice_Model files are found in the Models_Directory, THEN THE Application SHALL display the voice dropdown as visible but empty, alongside a message indicating no voices are available and where to obtain them
 5. IF the Models_Directory does not exist or is not readable, THEN THE Application SHALL treat it as containing no valid Voice_Model files and display the same message as when no voices are found
 6. IF a `.json` configuration file exists but cannot be parsed, THEN THE Voice_Manager SHALL skip that Voice_Model pair and continue scanning remaining files
 
@@ -69,7 +69,7 @@ Piper TTS Reader is a lightweight macOS desktop application that provides text-t
 4. WHILE synthesis is in progress, THE Application SHALL display a "Synthesizing" status and execute synthesis on a background thread so that UI frame updates continue within 16ms
 5. WHEN synthesis completes successfully, THE TTS_Engine SHALL produce a SynthesisResult containing WAV audio data (non-empty byte buffer with sample rate and channel count) and an ordered list of timing segments that collectively span the entire input text
 6. IF Piper_CLI exits with a non-zero status code or produces no audio output, THEN THE Application SHALL transition to Error state and display an error message indicating the failure reason from Piper's stderr output
-7. IF synthesis does not complete within 60 seconds, THEN THE TTS_Engine SHALL terminate the Piper_CLI subprocess and THE Application SHALL transition to Error state with a message indicating a synthesis timeout
+7. IF synthesis does not complete within 60 seconds, THEN THE TTS_Engine SHALL terminate the Piper_CLI subprocess, track the outcome as a timeout, and THE Application SHALL transition to Error state with a message indicating a synthesis timeout
 
 ### Requirement 5: Audio Playback
 
@@ -77,12 +77,13 @@ Piper TTS Reader is a lightweight macOS desktop application that provides text-t
 
 #### Acceptance Criteria
 
-1. WHEN synthesis completes successfully, THE Audio_Player SHALL begin playing the synthesized audio through the system audio output within 500 milliseconds
-2. WHILE audio is playing, THE Audio_Player SHALL report the current playback position as elapsed Duration with a granularity of at least once per UI frame (approximately every 16 milliseconds)
-3. WHEN the user clicks Stop during playback, THE Audio_Player SHALL stop playback within 100 milliseconds and THE Application SHALL return to Idle state
-4. WHEN playback completes naturally, THE Application SHALL return to Idle state
-5. IF the system audio device is unavailable, THEN THE Application SHALL display an error message indicating the audio output problem and return to Idle state
-6. IF the synthesized audio data cannot be decoded as valid WAV, THEN THE Application SHALL display an error message indicating the audio format failure and return to Idle state
+1. WHEN synthesis completes successfully, THE Audio_Player SHALL verify that the system audio output device is available, and IF it is not available, THEN THE Application SHALL display an error message indicating the audio output problem and return to Idle state without attempting playback
+2. WHEN the system audio output device is available and synthesis completes successfully, THE Audio_Player SHALL begin playing the synthesized audio through the system audio output within 500 milliseconds
+3. WHILE audio is playing, THE Audio_Player SHALL report the current playback position as elapsed Duration with a granularity of at least once per UI frame (approximately every 16 milliseconds)
+4. WHEN the user clicks Stop during playback, THE Audio_Player SHALL stop playback within 100 milliseconds and THE Application SHALL return to Idle state
+5. WHEN playback completes naturally, THE Application SHALL return to Idle state
+6. IF the audio device becomes unavailable during playback, THE Audio_Player SHALL immediately stop playback and THE Application SHALL display an error message indicating the audio output problem and return to Idle state
+7. IF the synthesized audio data cannot be decoded as valid WAV, THEN THE Application SHALL display an error message indicating the audio format failure and return to Idle state
 
 ### Requirement 6: Read-Along Display
 
@@ -109,7 +110,7 @@ Piper TTS Reader is a lightweight macOS desktop application that provides text-t
 4. WHILE the Application is in Idle state, THE Application SHALL enable the speed slider for adjustment
 5. IF a Length_Scale value outside the range 0.5 to 2.0 is encountered, THEN THE Speed_Control SHALL clamp the value to the nearest boundary (values below 0.5 become 0.5, values above 2.0 become 2.0)
 6. WHEN the user changes the speed setting, THE Application SHALL persist the value to a configuration file and restore it on next launch
-7. IF the configuration file is missing or contains an invalid speed value on launch, THEN THE Application SHALL use the default Length_Scale value of 1.0
+7. IF the configuration file is missing, unreadable, or contains an invalid speed value at any point (launch or runtime), THEN THE Application SHALL use the default Length_Scale value of 1.0
 
 ### Requirement 8: Application State Management
 
@@ -144,6 +145,6 @@ Piper TTS Reader is a lightweight macOS desktop application that provides text-t
 1. WHEN synthesizing text, THE TTS_Engine SHALL split the input text into sentences at punctuation boundaries (period, exclamation mark, question mark, newline), where the delimiting punctuation is included as part of the preceding sentence, and empty segments resulting from consecutive delimiters or leading/trailing whitespace are excluded from the resulting TimedSegment list
 2. WHEN synthesizing sentences, THE TTS_Engine SHALL record the cumulative audio start time and end time for each sentence as a TimedSegment, where the first segment starts at time zero and each subsequent segment's start_time equals the previous segment's end_time
 3. THE TimedSegment list SHALL be ordered by start_time, the first segment's start_time SHALL equal zero, the last segment's end_time SHALL equal the total audio duration, and there SHALL be no gaps or overlaps between consecutive segments
-4. WHEN the Text_Tracker performs a position lookup, THE Text_Tracker SHALL use binary search over the TimedSegment list to find the segment where start_time is less than or equal to the playback position and end_time is greater than the playback position
+4. WHEN the Text_Tracker performs a position lookup, THE Text_Tracker SHALL use binary search over the TimedSegment list to find the segment where start_time is less than or equal to the playback position and end_time is greater than the playback position, returning the FIRST matching segment when the playback position falls exactly on a boundary between two segments
 5. IF the playback position is less than the first segment's start_time or greater than or equal to the last segment's end_time, THEN THE Text_Tracker SHALL return no active segment
 6. THE TimedSegment list's TextSpan values SHALL cover the entire original input text without gaps or overlaps in byte offsets, such that concatenating the text of all segments in order reconstructs the original input text
