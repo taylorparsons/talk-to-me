@@ -37,17 +37,28 @@ impl App for PiperReaderApp {
             ui.heading("Piper TTS Reader");
             ui.add_space(8.0);
 
-            // Text input area
+            // Text input area — fixed to 50% of panel height with inner scroll
             ui.label("Text to read:");
+            let available_height = ui.available_height();
+            let text_area_height = (available_height * 0.5).max(100.0); // 50% of remaining space, min 100px
+
             let mut text = state.text.clone();
-            let response = ui.add(
-                TextEdit::multiline(&mut text)
-                    .desired_rows(8)
-                    .desired_width(f32::INFINITY)
-                    .hint_text("Paste or type text here..."),
-            );
-            if response.changed() {
-                // Enforce max length
+            let mut text_changed = false;
+
+            ScrollArea::vertical()
+                .max_height(text_area_height)
+                .show(ui, |ui| {
+                    let response = ui.add(
+                        TextEdit::multiline(&mut text)
+                            .desired_width(f32::INFINITY)
+                            .hint_text("Paste or type text here..."),
+                    );
+                    if response.changed() {
+                        text_changed = true;
+                    }
+                });
+
+            if text_changed {
                 if text.len() > MAX_TEXT_LENGTH {
                     text.truncate(MAX_TEXT_LENGTH);
                 }
