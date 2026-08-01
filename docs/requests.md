@@ -44,3 +44,12 @@ use superpowers to find the root cause and patch the code
 
 ### Request (verbatim):
 approval of Recommended design: copy that canonical Python CLI into scripts/owl as a tracked executable, then verify ./scripts/owl context works and use it to capture this request. This keeps the repo self-contained; a symlink or wrapper to ~/.codex would break for other machines.
+
+## CR-20260801-1159
+
+### Metadata
+- **Date:** 2026-08-01 11:59
+- **Source:** chat
+
+### Request (verbatim):
+great check this in using the owl and push to remoted, with an update for the patch to the press-release.md and/or readme.md

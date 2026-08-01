@@ -17,6 +17,12 @@ A lightweight macOS desktop app built in Rust that reads text aloud using Piper 
 - **Arc\<str\> playback snapshot** — when you press Play, the current text is captured as an immutable `Arc<str>` shared cheaply (O(1) refcount bump) with the synthesis thread; no full-string allocations per frame
 - **Property-based tests** — proptest validates snapshot correctness, immutability during playback, buffer-length invariants, and stop-reset behavior across thousands of randomized inputs
 
+## Recent Update: Reliable Large-Text Playback
+
+The read-along tracker now clears timed spans when playback stops or completes. This prevents offsets from a previous read from being applied to a new text snapshot, including text with multi-byte punctuation such as curly quotes.
+
+In a verified large-file run, the app completed playback without the former UTF-8 boundary panic. Resident memory rose while audio was buffered, then returned below its pre-playback level once the read finished; this is an observed run result, not a general memory-use guarantee.
+
 ## Quick Setup
 
 Run the setup script to install all dependencies and build the release binary in one step:

@@ -15,3 +15,10 @@ Inputs: CR-20260801-1127
 PRD: Playback highlighting
 
 Decision: Clear all previously tracked timed segments whenever playback is stopped or completes, and start each new playback with an empty tracker. Rationale: TextSpan offsets are valid only for the snapshot from which they were derived; retaining them mixes unrelated snapshots and violates the tracker ordering assumption. Alternatives considered: Clamp GUI offsets to character boundaries (prevents panic but highlights wrong text) and preserve segments across reads (incorrect because new playback timestamps restart at zero).
+
+## D-20260801-1159
+Date: 2026-08-01 11:59
+Inputs: CR-20260801-1159
+PRD: Release documentation
+
+Decision: Update README.md because this repository has no press-release.md. Rationale: README is the tracked public entry point and can accurately communicate the repaired large-text playback behavior. Alternatives considered: create a new press-release.md (unnecessary for a targeted bug-fix note) or omit public documentation (does not satisfy the request).

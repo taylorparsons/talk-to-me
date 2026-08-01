@@ -12,6 +12,10 @@
 
 - FR-006: Each playback run must track and render highlights only from timed segments generated for its own immutable text snapshot. (Sources: CR-20260801-1127; D-20260801-1127)
 
+## Release documentation
+
+- FR-007: The public README must document the repaired large-text playback behavior and distinguish the verified runtime observation from a general memory-use guarantee. (Sources: CR-20260801-1159; D-20260801-1159)
+
 ## Shipped
 
 - Public-release hygiene completed: tracked content and reachable history were scanned with no confirmed secret or identifying local-path exposure; `.gitignore` now covers common local secrets and artifacts. Evidence: `f29c150`, `docs/specs/20260730-public-release-hygiene/notes.md`. (Sources: CR-20260730-1432; D-20260730-1432)
