@@ -1,6 +1,6 @@
 # Feature Spec: 20260801-large-playback-release-note
 
-Status: Active
+Status: Done
 Created: 2026-08-01 11:59
 Inputs: CR-20260801-1159
 Decisions: D-20260801-1159
