@@ -180,6 +180,7 @@ impl TextPositionTracker {
 
     /// Reset the tracker state.
     pub fn reset(&mut self) {
+        self.segments.clear();
         self.current_index = None;
     }
 
@@ -192,5 +193,25 @@ impl TextPositionTracker {
 impl Default for TextPositionTracker {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reset_discards_segments_from_previous_playback() {
+        let mut tracker = TextPositionTracker::new();
+        tracker.append_segment(TimedSegment {
+            text: "first read.".to_string(),
+            span: TextSpan { start: 0, end: 11 },
+            start_time: Duration::ZERO,
+            end_time: Duration::from_secs(1),
+        });
+
+        tracker.reset();
+
+        assert_eq!(tracker.update(Duration::from_millis(500)), None);
     }
 }

@@ -8,7 +8,12 @@
 - FR-004: New untracked documentation artifacts under `docs/` must be ignored by Git. (Sources: CR-20260730-1446)
 - FR-005: New untracked Kiro workspace artifacts under `.kiro/` must be ignored by Git. (Sources: CR-20260730-1447)
 
+## Playback highlighting
+
+- FR-006: Each playback run must track and render highlights only from timed segments generated for its own immutable text snapshot. (Sources: CR-20260801-1127; D-20260801-1127)
+
 ## Shipped
 
 - Public-release hygiene completed: tracked content and reachable history were scanned with no confirmed secret or identifying local-path exposure; `.gitignore` now covers common local secrets and artifacts. Evidence: `f29c150`, `docs/specs/20260730-public-release-hygiene/notes.md`. (Sources: CR-20260730-1432; D-20260730-1432)
 - Local generated documentation and Kiro workspace files are ignored for future untracked paths. Evidence: `.gitignore`, `docs/specs/20260730-public-release-hygiene/notes.md`. (Sources: CR-20260730-1446; CR-20260730-1447)
+- Playback highlighting now clears prior timed spans at reset, so a later read cannot apply offsets from an older snapshot. Evidence: `cargo test`, `cargo build --release`, `docs/specs/20260801-playback-span-reset/notes.md`. (Sources: CR-20260801-1127; D-20260801-1127)

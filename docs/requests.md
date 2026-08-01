@@ -26,3 +26,21 @@ add the docs/ to gitignore
 
 ### Request (verbatim):
 add the .kiro to the gitignore
+
+## CR-20260801-1127
+
+### Metadata
+- **Date:** 2026-08-01 11:27
+- **Source:** chat
+
+### Request (verbatim):
+use superpowers to find the root cause and patch the code
+
+## CR-20260801-1128
+
+### Metadata
+- **Date:** 2026-08-01 11:27
+- **Source:** chat
+
+### Request (verbatim):
+approval of Recommended design: copy that canonical Python CLI into scripts/owl as a tracked executable, then verify ./scripts/owl context works and use it to capture this request. This keeps the repo self-contained; a symlink or wrapper to ~/.codex would break for other machines.
