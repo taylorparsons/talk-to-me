@@ -22,3 +22,12 @@ Inputs: CR-20260801-1159
 PRD: Release documentation
 
 Decision: Update README.md because this repository has no press-release.md. Rationale: README is the tracked public entry point and can accurately communicate the repaired large-text playback behavior. Alternatives considered: create a new press-release.md (unnecessary for a targeted bug-fix note) or omit public documentation (does not satisfy the request).
+
+## D-20260802-1058
+Date: 2026-08-02 10:58
+Inputs: CR-20260802-1056
+PRD: Playback highlighting
+
+Decision: Deploy the current checked-out release binary rather than alter source code.
+Rationale: Launch-agent stderr identifies the known mutable-text rendering panic, while the installed executable predates the checkout's immutable text-snapshot repair and has a different SHA-256. The current source already contains that repair and its tests pass.
+Alternatives considered: Add a new defensive slicing change now; rejected because the observed failing binary does not contain the existing root-cause repair, so that would broaden scope before testing the deployed repair.

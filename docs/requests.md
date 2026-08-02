@@ -53,3 +53,12 @@ approval of Recommended design: copy that canonical Python CLI into scripts/owl 
 
 ### Request (verbatim):
 great check this in using the owl and push to remoted, with an update for the patch to the press-release.md and/or readme.md
+
+## CR-20260802-1056
+
+### Metadata
+- **Date:** 2026-08-02 10:56
+- **Source:** chat
+
+### Request (verbatim):
+the app crashed again

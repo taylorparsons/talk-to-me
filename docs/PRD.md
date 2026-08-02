@@ -11,6 +11,7 @@
 ## Playback highlighting
 
 - FR-006: Each playback run must track and render highlights only from timed segments generated for its own immutable text snapshot. (Sources: CR-20260801-1127; D-20260801-1127)
+- FR-008: The installed app must use the current immutable text-snapshot read-along implementation so a highlight is rendered against the same UTF-8 text that generated its offsets, without panicking or terminating the launch-agent process. (Sources: CR-20260802-1056; D-20260802-1058)
 
 ## Release documentation
 
@@ -22,3 +23,4 @@
 - Local generated documentation and Kiro workspace files are ignored for future untracked paths. Evidence: `.gitignore`, `docs/specs/20260730-public-release-hygiene/notes.md`. (Sources: CR-20260730-1446; CR-20260730-1447)
 - Playback highlighting now clears prior timed spans at reset, so a later read cannot apply offsets from an older snapshot. Evidence: `cargo test`, `cargo build --release`, `docs/specs/20260801-playback-span-reset/notes.md`. (Sources: CR-20260801-1127; D-20260801-1127)
 - README now documents the large-text playback repair and its observed post-playback memory release without making a general memory-use guarantee. Evidence: `README.md`, `cargo test`, `cargo build --release`. (Sources: CR-20260801-1159; D-20260801-1159)
+- The launch agent now runs the current immutable text-snapshot release binary from the user-local install path rather than the stale July 31 executable. Evidence: `cargo test`, `cargo build --release`, launch-agent status, and `GET /status` = `200 OK`. (Sources: CR-20260802-1056; D-20260802-1058)
