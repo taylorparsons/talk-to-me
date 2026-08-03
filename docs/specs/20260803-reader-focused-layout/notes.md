@@ -1,0 +1,48 @@
+# Notes — Reader-focused playback layout
+
+- 2026-08-03: The user approved a collapsible left pocket, a red-square Stop button visible during playback, a read-along panel that uses reclaimed vertical space, and manual scroll-ahead that pauses auto-follow until Return to current. (Sources: CR-20260803-1141; D-20260803-1203)
+- 2026-08-03: `cargo test` passed all 8 tests and `cargo build --release` completed. The user-local launch agent now runs the new release build, is listening on `127.0.0.1:7845`, and has not exited. Automated full-screen capture was denied by macOS, so visual acceptance remains pending an on-screen check. (Sources: CR-20260803-1141; D-20260803-1203)
+- 2026-08-03: The user corrected the pocket and playback contract: `+` when closed, `−` when open, Play collapses it, and Pause opens it for live speed changes before Resume. Rodio 0.20 supports the required runtime pause/resume and speed APIs. (Sources: CR-20260803-1246; D-20260803-1247)
+- 2026-08-03: T-004 evidence: the added pause, control-pocket, and playback-rate regression tests passed within `cargo test` (10 total); `cargo build --release` passed; the deployed user-local binary matched the release SHA-256; the restarted launch agent returned `GET /status` = `200 OK`. Commit pending note append. (Sources: CR-20260803-1246; D-20260803-1247)
+- 2026-08-03: New-text entry now also opens the pocket so setup and Play are immediately available after a paste. (Sources: CR-20260803-1301)
+- 2026-08-03: The user clarified that Stop remains available while paused but uses the red square only during active playback. (Sources: CR-20260803-1302)
+- 2026-08-03: T-005 evidence: `cargo test` passed all 12 tests, `cargo build --release` passed, the user-local executable matched the release SHA-256, and the restarted launch agent returned `GET /status` = `200 OK`. (Sources: CR-20260803-1301; CR-20260803-1302)
+- 2026-08-03: The user refined the pocket hierarchy: compact Stop/Pause controls belong to the closed rail only and are hidden while the settings pocket is expanded. (Sources: CR-20260803-1314)
+- 2026-08-03: T-006 evidence: red/green regression coverage confirmed compact playback controls close with the pocket; `cargo test` passed all 13 tests, `cargo build --release` completed, the deployed user-local executable matched the release SHA-256, and the restarted launch agent returned `GET /status` = `200 OK`. (Sources: CR-20260803-1314)
+
+## S-20260803-1220
+Skills: athena,superpowers:brainstorming,superpowers:writing-plans,superpowers:executing-plans,superpowers:test-driven-development,superpowers:verification-before-completion
+Goal: Move playback controls into a compact left pocket and give read-along the remaining height
+
+- Commands run: initial `cargo test` baseline -> 5 passed; red `cargo test gui::tests` -> failed for missing ReaderViewState and read-ahead helper; focused tests -> 3 passed; full `cargo test` -> 8 passed; `cargo build --release` -> completed.
+- Deployment: installed the release binary at `/Users/taylorparsons/.local/bin/piper-tts-reader` and restarted `com.piper-reader.agent`.
+- Commit: f6012fe (`feat: focus playback layout on reader`).
+- Decisions: D-20260803-1203.
+- Risks / open questions: macOS denied automated screenshot creation, so visual acceptance is pending a user-visible check of the restarted app.
+
+## S-20260803-1252
+Skills: athena,superpowers:test-driven-development,superpowers:verification-before-completion
+Goal: Move playback controls into a compact left pocket and allow paused speed changes
+
+- Commands run: red pause test -> missing pause/resume contract; red playback-rate test -> missing rate-baseline helper; `cargo test` -> 10 passed; `cargo build --release` -> completed; matching release/user-local SHA-256 and authenticated `GET /status` -> 200 OK.
+- Commits: 5c73d07 (`feat: pause playback from reader pocket`); 16e7664 (`docs: refine reader pocket controls`).
+- Decisions: D-20260803-1247.
+- Risks / open questions: macOS screen capture remains denied, so visual acceptance for the rendered controls remains pending an on-screen check.
+
+## S-20260803-1304
+Skills: athena,superpowers:test-driven-development,superpowers:verification-before-completion
+Goal: Open the reader controls on text changes and reserve red Stop styling for active playback
+
+- Commands run: red reader-pocket tests -> missing text-change and Stop-color helpers; `cargo test` -> 12 passed; `cargo build --release` -> completed; matching release/user-local SHA-256 and authenticated `GET /status` -> 200 OK.
+- Commits: ecddd54 (`feat: open reader pocket on text changes`); d018f87 (`docs: record reader pocket entry behavior`).
+- Decisions: none; the user specified the interaction directly.
+- Risks / open questions: macOS screen capture remains denied, so visual acceptance is pending an on-screen check.
+
+## S-20260803-1318
+Skills: athena,superpowers:test-driven-development,superpowers:verification-before-completion
+Goal: Keep compact playback controls only in the closed reader rail
+
+- Commands run: `cargo test` -> 13 passed; `cargo build --release` -> completed (with 8 pre-existing warnings); release/user-local SHA-256 comparison -> matched; restarted `com.piper-reader.agent` -> running; authenticated `GET /status` -> 200 OK.
+- Commit: 5e2d6d2 (`T-006: hide compact controls in open pocket`).
+- Decisions: none; the user specified the interaction directly in CR-20260803-1314.
+- Risks / open questions: macOS screen capture remains denied, so a user-visible visual check remains pending under T-003.

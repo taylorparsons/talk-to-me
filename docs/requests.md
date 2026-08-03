@@ -109,3 +109,12 @@ also the red button should only be red with playing is happening
 
 ### Request (verbatim):
 only show this play stop button when the pocket is closed not when it is open
+
+## CR-20260803-1406
+
+### Metadata
+- **Date:** 2026-08-03 14:06
+- **Source:** chat
+
+### Request (verbatim):
+check in all changes and put to remote
