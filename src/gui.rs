@@ -45,16 +45,11 @@ impl PiperReaderApp {
             self.reader_view.toggle_controls();
         }
 
-        if can_stop
-            && ui
-                .add(
-                    egui::Button::new("")
-                        .fill(Color32::RED)
-                        .min_size(egui::vec2(26.0, 26.0)),
-                )
-                .on_hover_text("Stop")
-                .clicked()
-        {
+        let mut stop_button = egui::Button::new("").min_size(egui::vec2(26.0, 26.0));
+        if stop_button_is_red(&state.status) {
+            stop_button = stop_button.fill(Color32::RED);
+        }
+        if can_stop && ui.add(stop_button).on_hover_text("Stop").clicked() {
             state.on_stop_clicked();
             self.reader_view.reset_for_next_read();
         }
@@ -193,8 +188,11 @@ impl App for PiperReaderApp {
                                 )
                             });
 
-                        if scroll_output.inner.changed() && state.text.len() > MAX_TEXT_LENGTH {
-                            state.text.truncate(MAX_TEXT_LENGTH);
+                        if scroll_output.inner.changed() {
+                            self.reader_view.on_text_changed();
+                            if state.text.len() > MAX_TEXT_LENGTH {
+                                state.text.truncate(MAX_TEXT_LENGTH);
+                            }
                         }
 
                         ui.horizontal(|ui| {
@@ -334,6 +332,10 @@ impl ReaderViewState {
         self.controls_expanded = false;
     }
 
+    fn on_text_changed(&mut self) {
+        self.controls_expanded = true;
+    }
+
     fn pause_follow(&mut self) {
         self.follow_active = false;
     }
@@ -367,6 +369,10 @@ fn user_scrolled_read_along(
     pointer_over_reader && (vertical_scroll_delta != 0.0 || pointer_dragging)
 }
 
+fn stop_button_is_red(status: &AppStatus) -> bool {
+    *status == AppStatus::Playing
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -380,6 +386,22 @@ mod tests {
         assert!(view.controls_expanded);
         view.close_controls();
         assert!(!view.controls_expanded);
+    }
+
+    #[test]
+    fn entering_new_text_opens_the_control_pocket() {
+        let mut view = ReaderViewState::default();
+
+        view.on_text_changed();
+
+        assert!(view.controls_expanded);
+    }
+
+    #[test]
+    fn stop_uses_red_treatment_only_while_playing() {
+        assert!(stop_button_is_red(&AppStatus::Playing));
+        assert!(!stop_button_is_red(&AppStatus::Paused));
+        assert!(!stop_button_is_red(&AppStatus::Idle));
     }
 
     #[test]
