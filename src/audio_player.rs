@@ -13,6 +13,8 @@ pub struct AudioPlayer {
     stream_handle: Option<OutputStreamHandle>,
     sink: Option<Sink>,
     play_start: Option<Instant>,
+    paused_at: Option<Instant>,
+    paused_duration: Duration,
     playing: Arc<AtomicBool>,
 }
 
@@ -26,6 +28,8 @@ impl AudioPlayer {
             stream_handle: Some(stream_handle),
             sink: None,
             play_start: None,
+            paused_at: None,
+            paused_duration: Duration::ZERO,
             playing: Arc::new(AtomicBool::new(false)),
         })
     }
@@ -38,6 +42,8 @@ impl AudioPlayer {
             sink.stop();
         }
         self.play_start = None;
+        self.paused_at = None;
+        self.paused_duration = Duration::ZERO;
         self.playing.store(false, Ordering::SeqCst);
 
         let stream_handle = self
@@ -48,6 +54,8 @@ impl AudioPlayer {
         let sink = Sink::try_new(stream_handle).context("Failed to create audio sink")?;
         self.sink = Some(sink);
         self.play_start = Some(Instant::now());
+        self.paused_at = None;
+        self.paused_duration = Duration::ZERO;
         self.playing.store(true, Ordering::SeqCst);
 
         Ok(())
@@ -74,7 +82,38 @@ impl AudioPlayer {
             sink.stop();
         }
         self.play_start = None;
+        self.paused_at = None;
+        self.paused_duration = Duration::ZERO;
         self.playing.store(false, Ordering::SeqCst);
+    }
+
+    /// Pause the active stream without discarding queued audio.
+    pub fn pause(&mut self) {
+        if let Some(sink) = &self.sink {
+            if !sink.is_paused() {
+                sink.pause();
+                self.paused_at = Some(Instant::now());
+            }
+        }
+    }
+
+    /// Resume a previously paused stream from its current position.
+    pub fn resume(&mut self) {
+        if let Some(sink) = &self.sink {
+            if sink.is_paused() {
+                sink.play();
+                if let Some(paused_at) = self.paused_at.take() {
+                    self.paused_duration += paused_at.elapsed();
+                }
+            }
+        }
+    }
+
+    /// Change the playback rate of current and queued audio.
+    pub fn set_speed(&mut self, speed: f32) {
+        if let Some(sink) = &self.sink {
+            sink.set_speed(speed);
+        }
     }
 
     /// Check if audio is currently playing (sink has queued audio and is not paused).
@@ -99,7 +138,11 @@ impl AudioPlayer {
     /// Get the current playback position as elapsed duration since streaming started.
     pub fn get_playback_position(&self) -> Duration {
         match self.play_start {
-            Some(start) => start.elapsed(),
+            Some(start) => {
+                let end = self.paused_at.unwrap_or_else(Instant::now);
+                end.duration_since(start)
+                    .saturating_sub(self.paused_duration)
+            }
             None => Duration::ZERO,
         }
     }
@@ -113,6 +156,8 @@ impl Default for AudioPlayer {
             stream_handle: None,
             sink: None,
             play_start: None,
+            paused_at: None,
+            paused_duration: Duration::ZERO,
             playing: Arc::new(AtomicBool::new(false)),
         })
     }

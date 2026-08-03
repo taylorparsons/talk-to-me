@@ -23,6 +23,8 @@ pub struct AppState {
     chunk_rx: Option<Receiver<StreamingChunk>>,
     /// Whether synthesis has sent the Done message.
     synthesis_done: bool,
+    /// Piper length scale used to synthesize the current playback run.
+    playback_length_scale: f32,
 }
 
 impl AppState {
@@ -39,6 +41,7 @@ impl AppState {
             text_tracker: TextPositionTracker::new(),
             chunk_rx: None,
             synthesis_done: false,
+            playback_length_scale: initial_length_scale,
         }
     }
 
@@ -90,6 +93,7 @@ impl AppState {
         // Pass Arc clone to thread instead of String clone
         let text = Arc::clone(&self.text_snapshot);
         let length_scale = self.speed_control.get_length_scale();
+        self.playback_length_scale = length_scale;
         let (tx, rx) = mpsc::channel();
         self.chunk_rx = Some(rx);
 
@@ -110,6 +114,24 @@ impl AppState {
         self.synthesis_done = false;
     }
 
+    /// Pause playback and leave the current reader position intact.
+    pub fn on_pause_clicked(&mut self) {
+        if self.status == AppStatus::Playing {
+            self.audio_player.pause();
+            self.status = AppStatus::Paused;
+            self.speed_control.set_adjustable(true);
+        }
+    }
+
+    /// Resume the current playback after a pause.
+    pub fn on_resume_clicked(&mut self) {
+        if self.status == AppStatus::Paused {
+            self.audio_player.resume();
+            self.status = AppStatus::Playing;
+            self.speed_control.set_adjustable(false);
+        }
+    }
+
     /// Handle voice selection change.
     pub fn on_voice_selected(&mut self, index: usize) {
         if index < self.voices.len() {
@@ -120,6 +142,14 @@ impl AppState {
     /// Handle speed change.
     pub fn on_speed_changed(&mut self, length_scale: f32) {
         self.speed_control.set_length_scale(length_scale);
+        self.audio_player.set_speed(Self::playback_rate(
+            self.playback_length_scale,
+            length_scale,
+        ));
+    }
+
+    fn playback_rate(synthesis_length_scale: f32, selected_length_scale: f32) -> f32 {
+        synthesis_length_scale / selected_length_scale
     }
 
     /// Dismiss an error and return to Idle.
@@ -154,6 +184,10 @@ impl AppState {
                     self.chunk_rx = None;
                 }
             }
+            AppStatus::Paused => {
+                // Keep accepting synthesized chunks while playback remains paused.
+                self.poll_chunks_and_maybe_transition();
+            }
             _ => {}
         }
     }
@@ -168,7 +202,10 @@ impl AppState {
         }
 
         // Stop current playback if active (preemption)
-        if matches!(self.status, AppStatus::Playing | AppStatus::Synthesizing { .. }) {
+        if matches!(
+            self.status,
+            AppStatus::Playing | AppStatus::Paused | AppStatus::Synthesizing { .. }
+        ) {
             self.on_stop_clicked();
         }
 
@@ -282,6 +319,28 @@ mod tests {
 
         assert_eq!(state.current_highlight, None);
         assert_eq!(state.status, AppStatus::Idle);
+    }
+
+    #[test]
+    fn pause_preserves_the_read_until_resume() {
+        let mut state = AppState::new(vec![], 1.0);
+        state.status = AppStatus::Playing;
+
+        state.on_pause_clicked();
+
+        assert_eq!(state.status, AppStatus::Paused);
+        assert!(state.speed_control.is_adjustable());
+
+        state.on_resume_clicked();
+
+        assert_eq!(state.status, AppStatus::Playing);
+        assert!(!state.speed_control.is_adjustable());
+    }
+
+    #[test]
+    fn paused_speed_change_uses_the_original_synthesis_rate_as_its_baseline() {
+        assert_eq!(AppState::playback_rate(0.8, 0.5), 1.6);
+        assert_eq!(AppState::playback_rate(0.8, 0.8), 1.0);
     }
 
     proptest! {

@@ -26,11 +26,20 @@ impl PiperReaderApp {
         let can_play = matches!(state.status, AppStatus::Idle);
         let can_stop = matches!(
             state.status,
-            AppStatus::Playing | AppStatus::Synthesizing { .. }
+            AppStatus::Playing | AppStatus::Paused | AppStatus::Synthesizing { .. }
         );
+        let can_pause = state.status == AppStatus::Playing;
+        let can_resume = state.status == AppStatus::Paused;
 
         if ui
-            .add(egui::Button::new("+").min_size(egui::vec2(26.0, 26.0)))
+            .add(
+                egui::Button::new(if self.reader_view.controls_expanded {
+                    "−"
+                } else {
+                    "+"
+                })
+                .min_size(egui::vec2(26.0, 26.0)),
+            )
             .clicked()
         {
             self.reader_view.toggle_controls();
@@ -48,6 +57,16 @@ impl PiperReaderApp {
         {
             state.on_stop_clicked();
             self.reader_view.reset_for_next_read();
+        }
+
+        if can_pause
+            && ui
+                .add(egui::Button::new("Ⅱ").min_size(egui::vec2(26.0, 26.0)))
+                .on_hover_text("Pause")
+                .clicked()
+        {
+            state.on_pause_clicked();
+            self.reader_view.controls_expanded = true;
         }
 
         if !self.reader_view.controls_expanded {
@@ -101,6 +120,14 @@ impl PiperReaderApp {
             {
                 state.on_play_clicked();
                 self.reader_view.reset_for_next_read();
+                self.reader_view.close_controls();
+            }
+            if ui
+                .add_enabled(can_resume, egui::Button::new("▶ Resume"))
+                .clicked()
+            {
+                state.on_resume_clicked();
+                self.reader_view.close_controls();
             }
 
             match &state.status {
@@ -113,6 +140,9 @@ impl PiperReaderApp {
                 }
                 AppStatus::Playing => {
                     ui.label(RichText::new("Playing...").color(Color32::GREEN));
+                }
+                AppStatus::Paused => {
+                    ui.label("Paused");
                 }
                 AppStatus::Error { .. } => {
                     ui.label(RichText::new("Error").color(Color32::RED));
@@ -192,7 +222,7 @@ impl App for PiperReaderApp {
                             });
                         }
 
-                        if matches!(state.status, AppStatus::Playing)
+                        if matches!(state.status, AppStatus::Playing | AppStatus::Paused)
                             || state.current_highlight.is_some()
                         {
                             ui.separator();
@@ -300,6 +330,10 @@ impl ReaderViewState {
         self.controls_expanded = !self.controls_expanded;
     }
 
+    fn close_controls(&mut self) {
+        self.controls_expanded = false;
+    }
+
     fn pause_follow(&mut self) {
         self.follow_active = false;
     }
@@ -344,6 +378,8 @@ mod tests {
         assert!(!view.controls_expanded);
         view.toggle_controls();
         assert!(view.controls_expanded);
+        view.close_controls();
+        assert!(!view.controls_expanded);
     }
 
     #[test]
