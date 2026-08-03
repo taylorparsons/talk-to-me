@@ -62,3 +62,12 @@ great check this in using the owl and push to remoted, with an update for the pa
 
 ### Request (verbatim):
 the app crashed again
+
+## CR-20260803-1141
+
+### Metadata
+- **Date:** 2026-08-03 11:41
+- **Source:** chat
+
+### Request (verbatim):
+the UI is sub-optimal the contoller in the middle os the screen needs to me minimized into a pocket to the left with just the stop and to recaputure vertical space allowing the reader text rise up and show a larger viewing area.  Add a scroll bar to the read-along text and keep the highlight near the top as it reads and also let the user scroll ahead to see what is next.

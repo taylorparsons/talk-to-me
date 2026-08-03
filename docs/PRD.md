@@ -13,6 +13,11 @@
 - FR-006: Each playback run must track and render highlights only from timed segments generated for its own immutable text snapshot. (Sources: CR-20260801-1127; D-20260801-1127)
 - FR-008: The installed app must use the current immutable text-snapshot read-along implementation so a highlight is rendered against the same UTF-8 text that generated its offsets, without panicking or terminating the launch-agent process. (Sources: CR-20260802-1056; D-20260802-1058)
 
+## Reader-focused playback layout
+
+- FR-009: The playback controls must collapse into a left-side pocket: a plus control reveals voice, speed, and Play while a red square Stop control remains directly available during playback. (Sources: CR-20260803-1141; D-20260803-1203)
+- FR-010: During playback, the read-along panel must use the reclaimed vertical space, provide a visible scrollbar, keep the active highlight near the top while following, and let a user scroll ahead without being pulled back until they choose to return to the active sentence. (Sources: CR-20260803-1141; D-20260803-1203)
+
 ## Release documentation
 
 - FR-007: The public README must document the repaired large-text playback behavior and distinguish the verified runtime observation from a general memory-use guarantee. (Sources: CR-20260801-1159; D-20260801-1159)

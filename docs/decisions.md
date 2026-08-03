@@ -31,3 +31,12 @@ PRD: Playback highlighting
 Decision: Deploy the current checked-out release binary rather than alter source code.
 Rationale: Launch-agent stderr identifies the known mutable-text rendering panic, while the installed executable predates the checkout's immutable text-snapshot repair and has a different SHA-256. The current source already contains that repair and its tests pass.
 Alternatives considered: Add a new defensive slicing change now; rejected because the observed failing binary does not contain the existing root-cause repair, so that would broaden scope before testing the deployed repair.
+
+## D-20260803-1203
+Date: 2026-08-03 12:03
+Inputs: CR-20260803-1141
+PRD: Reader-focused playback layout
+
+Decision: Use a collapsible left control pocket: a plus sign opens voice, speed, and Play controls; during playback a red square Stop control remains visible. The read-along panel fills remaining height, auto-follows the active span near its top edge, and pauses auto-follow after a user scrolls ahead until they explicitly return to the current sentence.
+Rationale: This keeps the primary reading surface dominant while retaining immediate interruption control and allowing the user to preview upcoming text.
+Alternatives considered: Keep full-width controls above the reader; rejected because they consume vertical space. Force auto-follow after manual scrolling; rejected because it prevents reading ahead.
