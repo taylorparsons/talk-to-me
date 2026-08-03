@@ -82,3 +82,21 @@ the UI is sub-optimal the contoller in the middle os the screen needs to me mini
 missed in the design is the plus sign appears when the pocket is closed.  And when it is open it is minus sign.
 when the user clicks play it the pocket will always close. When the user clicks on play it will auto collaps the pocket.
 add a pause button so the user can change the speed in the middle without having to top and restart.  Also when pause is pressed it will open the pocket.
+
+## CR-20260803-1301
+
+### Metadata
+- **Date:** 2026-08-03 13:01
+- **Source:** chat
+
+### Request (verbatim):
+I missed one use action, when the user pastes in new content the pocket will open.
+
+## CR-20260803-1302
+
+### Metadata
+- **Date:** 2026-08-03 13:02
+- **Source:** chat
+
+### Request (verbatim):
+also the red button should only be red with playing is happening

@@ -18,6 +18,8 @@
 - FR-009: The playback controls must collapse into a left-side pocket: `+` appears while the pocket is closed and `−` while it is open; voice, speed, and Play live in the pocket, Play collapses it, and a red square Stop control remains directly available during playback. (Sources: CR-20260803-1141; CR-20260803-1246; D-20260803-1203; D-20260803-1247)
 - FR-010: During playback, the read-along panel must use the reclaimed vertical space, provide a visible scrollbar, keep the active highlight near the top while following, and let a user scroll ahead without being pulled back until they choose to return to the active sentence. (Sources: CR-20260803-1141; D-20260803-1203)
 - FR-011: Playback must offer Pause without losing its reading position; pausing opens the pocket and enables a live speed adjustment, and resuming continues the same read at the selected rate. (Sources: CR-20260803-1246; D-20260803-1247)
+- FR-012: Editing or pasting new reader text must automatically open the control pocket. (Sources: CR-20260803-1301)
+- FR-013: The visible Stop control must use its red square treatment only while audio is actively playing; it must remain available but neutral while paused. (Sources: CR-20260803-1302)
 
 ## Release documentation
 
