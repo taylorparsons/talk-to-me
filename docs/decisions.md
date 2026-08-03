@@ -40,3 +40,12 @@ PRD: Reader-focused playback layout
 Decision: Use a collapsible left control pocket: a plus sign opens voice, speed, and Play controls; during playback a red square Stop control remains visible. The read-along panel fills remaining height, auto-follows the active span near its top edge, and pauses auto-follow after a user scrolls ahead until they explicitly return to the current sentence.
 Rationale: This keeps the primary reading surface dominant while retaining immediate interruption control and allowing the user to preview upcoming text.
 Alternatives considered: Keep full-width controls above the reader; rejected because they consume vertical space. Force auto-follow after manual scrolling; rejected because it prevents reading ahead.
+
+## D-20260803-1247
+Date: 2026-08-03 12:47
+Inputs: CR-20260803-1246
+PRD: Reader-focused playback layout
+
+Decision: The collapsed pocket shows `+`; the expanded pocket shows `−`. Starting or resuming playback collapses the pocket. A visible Pause control pauses the active audio, opens the pocket, enables speed adjustment, and exposes Resume. Speed changes while paused immediately update the active audio sink as well as the saved next-playback setting.
+Rationale: Rodio 0.20 provides pause, resume, and runtime sink-speed controls, so the user can adjust the current read without discarding its position.
+Alternatives considered: Only save speed for a later read; rejected because it would require stopping/restarting to hear the new speed. Stop and resynthesize at a new Piper length scale; rejected because it loses the current reading position.

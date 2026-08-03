@@ -9,8 +9,8 @@ The existing full-width voice, speed, and playback rows interrupt the reading fl
 ## Layout
 
 - A narrow control rail remains at the left edge of the application content.
-- When collapsed, it shows a `+` control. While synthesis or playback is active, it also shows a red square Stop button.
-- Activating `+` opens a compact pocket containing voice selection, speed adjustment, and Play. These controls are not repeated in the central reading column.
+- When collapsed, it shows a `+` control. When expanded, the same control changes to `−`. While synthesis or playback is active, it also shows a red square Stop button.
+- Activating `+` opens a compact pocket containing voice selection, speed adjustment, and Play. Starting playback collapses the pocket. These controls are not repeated in the central reading column.
 - The editor remains above the reader. The read-along panel follows it immediately and receives the available remaining height rather than a fixed 200px height.
 
 ## Read-along behavior
@@ -20,6 +20,7 @@ The existing full-width voice, speed, and playback rows interrupt the reading fl
 - User wheel, trackpad, or scrollbar interaction pauses follow mode, preserving their ability to look ahead.
 - A small Return to current action restores follow mode and positions the active sentence near the top.
 - Stop/reset clears the highlight and resets the follow state for the next reading session.
+- Pause preserves the current playback position, opens the control pocket, and enables a speed adjustment that takes effect on the paused playback when resumed.
 
 ## State and boundaries
 

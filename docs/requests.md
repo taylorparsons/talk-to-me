@@ -71,3 +71,14 @@ the app crashed again
 
 ### Request (verbatim):
 the UI is sub-optimal the contoller in the middle os the screen needs to me minimized into a pocket to the left with just the stop and to recaputure vertical space allowing the reader text rise up and show a larger viewing area.  Add a scroll bar to the read-along text and keep the highlight near the top as it reads and also let the user scroll ahead to see what is next.
+
+## CR-20260803-1246
+
+### Metadata
+- **Date:** 2026-08-03 12:46
+- **Source:** chat
+
+### Request (verbatim):
+missed in the design is the plus sign appears when the pocket is closed.  And when it is open it is minus sign.
+when the user clicks play it the pocket will always close. When the user clicks on play it will auto collaps the pocket.
+add a pause button so the user can change the speed in the middle without having to top and restart.  Also when pause is pressed it will open the pocket.
