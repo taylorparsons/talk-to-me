@@ -46,3 +46,11 @@ Goal: Keep compact playback controls only in the closed reader rail
 - Commit: 5e2d6d2 (`T-006: hide compact controls in open pocket`).
 - Decisions: none; the user specified the interaction directly in CR-20260803-1314.
 - Risks / open questions: macOS screen capture remains denied, so a user-visible visual check remains pending under T-003.
+
+## S-20260803-1407
+Skills: athena
+Goal: Commit all remaining changes and publish the branch
+
+- Commands run: reviewed every remaining project change; committed the Kiro checklist and ATHENA index/request/spec/task/note records as ed836d4.
+- Decisions: none.
+- Risks / open questions: T-003 remains in progress because macOS screen capture is still denied; all other requested changes are committed.
