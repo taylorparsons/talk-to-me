@@ -45,23 +45,25 @@ impl PiperReaderApp {
             self.reader_view.toggle_controls();
         }
 
-        let mut stop_button = egui::Button::new("").min_size(egui::vec2(26.0, 26.0));
-        if stop_button_is_red(&state.status) {
-            stop_button = stop_button.fill(Color32::RED);
-        }
-        if can_stop && ui.add(stop_button).on_hover_text("Stop").clicked() {
-            state.on_stop_clicked();
-            self.reader_view.reset_for_next_read();
-        }
+        if self.reader_view.shows_compact_playback_controls() {
+            let mut stop_button = egui::Button::new("").min_size(egui::vec2(26.0, 26.0));
+            if stop_button_is_red(&state.status) {
+                stop_button = stop_button.fill(Color32::RED);
+            }
+            if can_stop && ui.add(stop_button).on_hover_text("Stop").clicked() {
+                state.on_stop_clicked();
+                self.reader_view.reset_for_next_read();
+            }
 
-        if can_pause
-            && ui
-                .add(egui::Button::new("Ⅱ").min_size(egui::vec2(26.0, 26.0)))
-                .on_hover_text("Pause")
-                .clicked()
-        {
-            state.on_pause_clicked();
-            self.reader_view.controls_expanded = true;
+            if can_pause
+                && ui
+                    .add(egui::Button::new("Ⅱ").min_size(egui::vec2(26.0, 26.0)))
+                    .on_hover_text("Pause")
+                    .clicked()
+            {
+                state.on_pause_clicked();
+                self.reader_view.controls_expanded = true;
+            }
         }
 
         if !self.reader_view.controls_expanded {
@@ -336,6 +338,10 @@ impl ReaderViewState {
         self.controls_expanded = true;
     }
 
+    fn shows_compact_playback_controls(&self) -> bool {
+        !self.controls_expanded
+    }
+
     fn pause_follow(&mut self) {
         self.follow_active = false;
     }
@@ -402,6 +408,15 @@ mod tests {
         assert!(stop_button_is_red(&AppStatus::Playing));
         assert!(!stop_button_is_red(&AppStatus::Paused));
         assert!(!stop_button_is_red(&AppStatus::Idle));
+    }
+
+    #[test]
+    fn compact_playback_controls_hide_when_the_pocket_opens() {
+        let mut view = ReaderViewState::default();
+
+        assert!(view.shows_compact_playback_controls());
+        view.toggle_controls();
+        assert!(!view.shows_compact_playback_controls());
     }
 
     #[test]

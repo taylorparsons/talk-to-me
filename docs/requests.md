@@ -100,3 +100,12 @@ I missed one use action, when the user pastes in new content the pocket will ope
 
 ### Request (verbatim):
 also the red button should only be red with playing is happening
+
+## CR-20260803-1314
+
+### Metadata
+- **Date:** 2026-08-03 13:14
+- **Source:** chat
+
+### Request (verbatim):
+only show this play stop button when the pocket is closed not when it is open
