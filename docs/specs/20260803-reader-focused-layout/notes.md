@@ -65,3 +65,10 @@ Goal: Keep long-text highlighting aligned with spoken audio through normal playb
 - Deployment: release and `/Users/taylorparsons/.local/bin/piper-tts-reader` SHA-256 both `ee298564545f61696164d9cde2bff2eb820f4ecd50393bf78e1c0cd14990838a`; LaunchAgent restarted at PID 36198; localhost `/status` returned HTTP 200 idle.
 - Decisions: D-20260804-0922.
 - Risks / open questions: user acceptance on the reported long passage remains part of T-003 visual verification; the build still reports eight pre-existing warnings unrelated to this fix.
+
+## S-20260804-0936
+Skills: athena
+Goal: Record the T-007 implementation commit
+
+- Commit: 63a20c6 — T-007 read-along/audio synchronization repair.
+- Remote publication: not requested; commit remains local on `feat/arc-str-text-snapshot`.
