@@ -6,10 +6,11 @@
 
 ## NEXT
 
-- (none)
+- T-009: Implement confirmed sentence selection and restart playback from the chosen full-document offset using test-driven development. (Implements: FR-015) (Skills: athena, superpowers:test-driven-development)
 
 ## DONE
 
+- 2026-08-04: T-008: Defined the approved click-to-select sentence interaction, non-blocking confirmation behavior, restart data flow, and verification contract. (Implements: FR-015) (Skills: athena, superpowers:brainstorming)
 - 2026-08-04: T-007: Replaced character-rate timing guesses with Piper's real per-line WAV durations and replaced wall-clock highlighting with Rodio media-position tracking across chunks, pause/resume, and speed changes. (Implements: FR-014) (Skills: athena, superpowers:systematic-debugging, superpowers:test-driven-development, superpowers:verification-before-completion)
 - 2026-08-03: T-001: Replaced the full-width voice, speed, and playback rows with a collapsible left control pocket; active playback exposes a red square Stop control without opening the pocket. (Implements: FR-009) (Skills: athena, superpowers:test-driven-development)
 - 2026-08-03: T-002: Replaced the fixed-height nested reader scroller with one remaining-height read-along panel with an always-visible scrollbar, top-aligned highlight following, manual scroll-ahead pause, and Return to current. (Implements: FR-010) (Skills: athena, superpowers:test-driven-development)

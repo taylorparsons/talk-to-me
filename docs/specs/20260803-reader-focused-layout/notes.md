@@ -92,3 +92,11 @@ Goal: Record successful remote publication of the tracking patch
 - Publication record commit: be0f35e.
 - Remote: `origin` (`https://github.com/taylorparsons/talk-to-me.git`).
 - Pull request: not created because CR-20260804-0951 requested check-in and push only.
+
+## S-20260804-1107
+Skills: athena, superpowers:brainstorming
+Goal: Define confirmed sentence selection and restart behavior
+
+- Commands run: ./scripts/owl context -> active reader-focused layout loaded; ./scripts/owl show FR-015 -> requirement and acceptance traceability resolved; git diff --check -> passed; placeholder scan -> passed.
+- Decisions: D-20260804-1106.
+- Risks / open questions: Implementation and runtime acceptance remain pending under T-009 and T-003. The restart must retain full-document UTF-8 byte offsets and reject stale snapshot selections.

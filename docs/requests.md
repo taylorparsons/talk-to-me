@@ -154,3 +154,30 @@ actually I am testing again right now and it is not in sycn for normal play
 
 ### Request (verbatim):
 checkin all changes and push to remote as a patch fix for the tracking bug
+
+## CR-20260804-1014
+
+### Metadata
+- **Date:** 2026-08-04 10:14
+- **Source:** chat
+
+### Request (verbatim):
+create a new feature that allows the use to select a section in the reader panel, to start at that position.  Is that possible?
+
+## CR-20260804-1056
+
+### Metadata
+- **Date:** 2026-08-04 10:56
+- **Source:** chat
+
+### Request (verbatim):
+The beginning of the selected sentence, it should confirm with the user that they want to move to this section. if yes do it if not it continues to read.
+
+## CR-20260804-1058
+
+### Metadata
+- **Date:** 2026-08-04 10:58
+- **Source:** chat
+
+### Request (verbatim):
+yes it should keep playing during the dialog

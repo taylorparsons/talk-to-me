@@ -21,6 +21,7 @@
 - FR-012: Editing or pasting new reader text must automatically open the control pocket. (Sources: CR-20260803-1301)
 - FR-013: The visible Stop control must use its red square treatment only while audio is actively playing; it must remain available but neutral while paused. (Sources: CR-20260803-1302)
 - FR-014: During long-text playback, the highlighted read-along span must remain aligned with the words currently heard during normal playback, including after paragraph boundaries, pause/resume, and non-default playback speeds. (Sources: CR-20260804-0917; CR-20260804-0918; CR-20260804-0919; CR-20260804-0951; D-20260804-0922)
+- FR-015: During an active or paused read, the user must be able to select a sentence in the read-along panel and confirm restarting from its beginning. The confirmation must not pause active audio; confirming restarts from that sentence with synchronized full-document highlighting, while declining, closing, or escaping preserves the current playback state. (Sources: CR-20260804-1014; CR-20260804-1056; CR-20260804-1058; D-20260804-1106)
 
 ## Release documentation
 

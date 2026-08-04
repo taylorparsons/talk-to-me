@@ -58,3 +58,12 @@ PRD: FR-014
 Decision: Replace character-rate sentence timing estimates with Piper's actual per-input-line WAV boundaries from one persistent output-directory process, and derive the active playback position from Rodio Sink::get_pos().
 Rationale: The reported normal-play drift comes from the fixed bytes-per-character estimate assigning incorrect durations to early spans; wall-clock tracking also diverges after pause/resume speed changes. Piper closes and reports one WAV per input line without reloading the model, and Rodio's media position accounts for pause and speed.
 Alternatives considered: Keep proportional timing with a tuned average was rejected because speech duration varies by content and drift remains; start a new Piper process per sentence was rejected because it repeats model load latency; scale the existing wall clock was rejected because it does not represent actual sink playback or repair wrong sentence boundaries.
+
+## D-20260804-1106
+Date: 2026-08-04 11:06
+Inputs: CR-20260804-1014
+PRD: Reader-focused playback layout
+
+Decision: Make each sentence in the read-along panel a selectable start target. A click opens a non-blocking confirmation that leaves current audio playing. Confirming restarts playback at the selected sentence while retaining full-document text offsets; declining, closing, or escaping leaves playback unchanged.
+Rationale: Sentence boundaries match Piper's synthesis units, make selection predictable, and preserve synchronization and immutable-snapshot safety. Keeping audio running makes cancellation truly non-disruptive.
+Alternatives considered: Arbitrary word selection was rejected because it creates unclear phrase boundaries and offset complexity. Immediate double-click restart was rejected because it makes accidental playback jumps too easy.
