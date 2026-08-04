@@ -279,7 +279,7 @@ Use a multi-paragraph UTF-8 passage. While it is playing, scroll ahead, click a 
 
 Move T-009 to DONE with the completion date, return T-003 to IN PROGRESS for final visual acceptance, and add an Owl note listing test, build, installation, and manual evidence plus any remaining acceptance risk.
 
-- [ ] **Step 5: Create the traceable implementation commit**
+- [x] **Step 5: Create the traceable implementation commit**
 
 Stage only the source, tests, plan, and active ATHENA documents for this feature. Commit with:
 

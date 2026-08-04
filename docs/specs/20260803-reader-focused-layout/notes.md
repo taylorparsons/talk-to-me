@@ -124,3 +124,11 @@ Goal: Implement and deploy confirmed sentence restart
 - Deployment: release and /Users/taylorparsons/.local/bin/piper-tts-reader SHA-256 both c89b8a0d7b4bb54bd2cc673cd060f7a432a0838940932cb97df4be2c2752e594; LaunchAgent gui/501/com.piper-reader.agent running as PID 13803; listener on 127.0.0.1:7845 returned HTTP 403 without an allowed extension Origin, proving the installed process is serving.
 - Decisions: D-20260804-1106.
 - Risks / open questions: Native click/cancel/jump audio acceptance remains under T-003 for the user to exercise. Automated visual control was unavailable because macOS denied assistive access; a temporary duplicate reader process was terminated and the LaunchAgent instance remains running.
+
+## S-20260804-1226
+Skills: athena, superpowers:verification-before-completion
+Goal: Link sentence-selection implementation to Git history
+
+- Commit: 1a6f8b0 records T-009 source, regression tests, implementation plan, and ATHENA evidence.
+- Remote publication: not requested; commit remains local.
+- Remaining acceptance: T-003 keeps the native click/cancel/jump spoken-audio check in progress.
