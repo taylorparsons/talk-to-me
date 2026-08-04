@@ -1,9 +1,10 @@
 use crate::app_state::AppState;
 use crate::models::{AppStatus, SpeedSettings, TextSpan};
 use crate::settings::Settings;
+use crate::text_tracker::split_sentences;
 use eframe::App;
 use egui::scroll_area::ScrollBarVisibility;
-use egui::{Align, Color32, RichText, ScrollArea, TextEdit};
+use egui::{Align, Align2, Color32, Key, RichText, ScrollArea, Sense, TextEdit};
 use std::sync::{Arc, Mutex};
 
 const MAX_TEXT_LENGTH: usize = 100_000;
@@ -147,6 +148,70 @@ impl PiperReaderApp {
             }
         });
     }
+
+    fn render_sentence_confirmation(&mut self, ctx: &egui::Context, state: &mut AppState) {
+        let Some(proposal) = self.reader_view.proposed_sentence.clone() else {
+            return;
+        };
+
+        if !Arc::ptr_eq(&state.text_snapshot, &proposal.snapshot) {
+            self.reader_view.cancel_sentence_proposal();
+            return;
+        }
+
+        let preview = proposal
+            .snapshot
+            .get(proposal.span.start..proposal.span.end)
+            .unwrap_or("")
+            .trim();
+        let mut open = true;
+        let mut action = None;
+        egui::Window::new("Move playback?")
+            .anchor(Align2::CENTER_CENTER, egui::Vec2::ZERO)
+            .collapsible(false)
+            .resizable(false)
+            .open(&mut open)
+            .show(ctx, |ui| {
+                ui.label("Start reading from this sentence?");
+                ui.add_space(8.0);
+                ui.label(RichText::new(preview).italics());
+                ui.add_space(10.0);
+                ui.horizontal(|ui| {
+                    if ui.button("Move here").clicked() {
+                        action = Some(ProposalAction::MoveHere);
+                    }
+                    if ui.button("Keep reading").clicked() {
+                        action = Some(ProposalAction::KeepReading);
+                    }
+                });
+            });
+
+        if !open || ctx.input(|input| input.key_pressed(Key::Escape)) {
+            action = Some(ProposalAction::KeepReading);
+        }
+
+        match action {
+            Some(ProposalAction::MoveHere) => {
+                let restarted =
+                    state.on_play_from_sentence(&proposal.snapshot, proposal.span.clone());
+                self.reader_view.cancel_sentence_proposal();
+                if restarted {
+                    self.reader_view.reset_for_next_read();
+                    self.reader_view.close_controls();
+                }
+            }
+            Some(ProposalAction::KeepReading) => {
+                self.reader_view.cancel_sentence_proposal();
+            }
+            None => {}
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum ProposalAction {
+    MoveHere,
+    KeepReading,
 }
 
 impl App for PiperReaderApp {
@@ -237,6 +302,11 @@ impl App for PiperReaderApp {
 
                             let snapshot: &str = &state.text_snapshot;
                             let highlight = state.current_highlight.clone();
+                            let proposed_span = self
+                                .reader_view
+                                .proposed_sentence
+                                .as_ref()
+                                .map(|proposal| proposal.span.clone());
                             let should_follow =
                                 self.reader_view.should_scroll_to_highlight(&highlight);
                             let output = ScrollArea::vertical()
@@ -245,17 +315,30 @@ impl App for PiperReaderApp {
                                 .auto_shrink([false; 2])
                                 .max_height(ui.available_height().max(120.0))
                                 .show(ui, |ui| {
-                                    let response =
-                                        render_highlighted_text(ui, snapshot, &highlight);
+                                    let rendered = render_selectable_read_along(
+                                        ui,
+                                        snapshot,
+                                        &highlight,
+                                        &proposed_span,
+                                    );
                                     if should_follow {
-                                        ui.scroll_to_rect(response.rect, Some(Align::TOP));
+                                        if let Some(rect) = rendered.current_rect {
+                                            ui.scroll_to_rect(rect, Some(Align::TOP));
+                                        }
+                                    }
+                                    if let Some(span) = rendered.clicked_span {
+                                        self.reader_view.propose_sentence(
+                                            Arc::clone(&state.text_snapshot),
+                                            span,
+                                        );
                                     }
                                 });
 
                             let pointer_over_reader = ui.rect_contains_pointer(output.inner_rect);
                             let vertical_scroll_delta =
                                 ui.input(|input| input.smooth_scroll_delta.y);
-                            let pointer_dragging = ui.input(|input| input.pointer.any_down());
+                            let pointer_dragging =
+                                ui.input(|input| input.pointer.is_decidedly_dragging());
                             if user_scrolled_read_along(
                                 pointer_over_reader,
                                 vertical_scroll_delta,
@@ -268,43 +351,79 @@ impl App for PiperReaderApp {
                 );
             });
         });
+
+        self.render_sentence_confirmation(ctx, &mut state);
     }
 }
 
-/// Render text with the specified span highlighted.
-fn render_highlighted_text(
+struct ReadAlongRender {
+    current_rect: Option<egui::Rect>,
+    clicked_span: Option<TextSpan>,
+}
+
+/// Render the full snapshot as clickable sentence spans while keeping the
+/// current spoken sentence and proposed destination visually distinct.
+fn render_selectable_read_along(
     ui: &mut egui::Ui,
     text: &str,
     highlight: &Option<TextSpan>,
-) -> egui::Response {
-    match highlight {
-        Some(span) => {
-            let before = &text[..span.start.min(text.len())];
-            let highlighted = &text[span.start.min(text.len())..span.end.min(text.len())];
-            let after = &text[span.end.min(text.len())..];
-            let mut highlight_response = None;
+    proposed: &Option<TextSpan>,
+) -> ReadAlongRender {
+    let spans = split_sentences(text);
+    let mut current_rect = None;
+    let mut clicked_span = None;
+    let mut cursor = 0;
 
-            let layout = ui.horizontal_wrapped(|ui| {
-                if !before.is_empty() {
-                    ui.label(before);
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing.x = 0.0;
+
+        for span in spans {
+            if cursor < span.start {
+                ui.label(&text[cursor..span.start]);
+            }
+
+            let is_current = highlight.as_ref() == Some(&span);
+            let is_proposed = proposed.as_ref() == Some(&span);
+            let mut sentence = RichText::new(&text[span.start..span.end]);
+            if is_current {
+                sentence = sentence
+                    .background_color(Color32::from_rgb(255, 255, 100))
+                    .strong();
+            }
+            if is_proposed {
+                sentence = sentence.color(Color32::from_rgb(25, 85, 170)).underline();
+                if !is_current {
+                    sentence = sentence.background_color(Color32::from_rgb(210, 230, 255));
                 }
-                if !highlighted.is_empty() {
-                    highlight_response = Some(
-                        ui.label(
-                            RichText::new(highlighted)
-                                .background_color(Color32::from_rgb(255, 255, 100))
-                                .strong(),
-                        ),
-                    );
-                }
-                if !after.is_empty() {
-                    ui.label(after);
-                }
-            });
-            highlight_response.unwrap_or(layout.response)
+            }
+
+            let response = ui
+                .add(egui::Label::new(sentence).sense(Sense::click()))
+                .on_hover_text("Start reading here");
+            if is_current {
+                current_rect = Some(response.rect);
+            }
+            if response.clicked() {
+                clicked_span = Some(span.clone());
+            }
+            cursor = span.end;
         }
-        None => ui.label(text),
+
+        if cursor < text.len() {
+            ui.label(&text[cursor..]);
+        }
+    });
+
+    ReadAlongRender {
+        current_rect,
+        clicked_span,
     }
+}
+
+#[derive(Clone)]
+struct SentenceProposal {
+    snapshot: Arc<str>,
+    span: TextSpan,
 }
 
 struct ReaderViewState {
@@ -312,6 +431,7 @@ struct ReaderViewState {
     follow_active: bool,
     last_highlight: Option<TextSpan>,
     pending_follow: bool,
+    proposed_sentence: Option<SentenceProposal>,
 }
 
 impl Default for ReaderViewState {
@@ -321,6 +441,7 @@ impl Default for ReaderViewState {
             follow_active: true,
             last_highlight: None,
             pending_follow: false,
+            proposed_sentence: None,
         }
     }
 }
@@ -336,6 +457,7 @@ impl ReaderViewState {
 
     fn on_text_changed(&mut self) {
         self.controls_expanded = true;
+        self.cancel_sentence_proposal();
     }
 
     fn shows_compact_playback_controls(&self) -> bool {
@@ -355,6 +477,15 @@ impl ReaderViewState {
         self.follow_active = true;
         self.last_highlight = None;
         self.pending_follow = false;
+        self.cancel_sentence_proposal();
+    }
+
+    fn propose_sentence(&mut self, snapshot: Arc<str>, span: TextSpan) {
+        self.proposed_sentence = Some(SentenceProposal { snapshot, span });
+    }
+
+    fn cancel_sentence_proposal(&mut self) {
+        self.proposed_sentence = None;
     }
 
     fn should_scroll_to_highlight(&mut self, highlight: &Option<TextSpan>) -> bool {
@@ -417,6 +548,36 @@ mod tests {
         assert!(view.shows_compact_playback_controls());
         view.toggle_controls();
         assert!(!view.shows_compact_playback_controls());
+    }
+
+    #[test]
+    fn proposing_a_sentence_preserves_follow_state_until_confirmation() {
+        let mut view = ReaderViewState::default();
+        view.pause_follow();
+        let snapshot: Arc<str> = Arc::from("First. Second.");
+        let span = TextSpan { start: 6, end: 14 };
+
+        view.propose_sentence(Arc::clone(&snapshot), span.clone());
+
+        assert!(!view.follow_active);
+        assert_eq!(
+            view.proposed_sentence
+                .as_ref()
+                .map(|proposal| &proposal.span),
+            Some(&span)
+        );
+    }
+
+    #[test]
+    fn cancelling_a_sentence_proposal_clears_only_the_proposal() {
+        let mut view = ReaderViewState::default();
+        let snapshot: Arc<str> = Arc::from("First. Second.");
+        view.propose_sentence(snapshot, TextSpan { start: 6, end: 14 });
+
+        view.cancel_sentence_proposal();
+
+        assert!(view.proposed_sentence.is_none());
+        assert!(view.follow_active);
     }
 
     #[test]

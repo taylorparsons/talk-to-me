@@ -107,3 +107,20 @@ Goal: Link the approved sentence-selection design to Git history
 
 - Commit: a2a17ca records T-008, FR-015, the approved design, and its request/decision traceability.
 - Implementation remains pending under T-009; no production code changed in this commit.
+
+## S-20260804-1214
+Skills: athena, superpowers:writing-plans
+Goal: Plan implementation of confirmed sentence restart
+
+- Commands run: implementation plan self-review -> FR-015 coverage, placeholder scan, and type/signature consistency passed; git diff --check -> passed.
+- Decisions: D-20260804-1106; inline execution selected because the active session prohibits subagent delegation.
+- Risks / open questions: Manual GUI acceptance remains required after automated regression and deployment.
+
+## S-20260804-1225
+Skills: athena, superpowers:writing-plans, superpowers:executing-plans, superpowers:test-driven-development, superpowers:verification-before-completion
+Goal: Implement and deploy confirmed sentence restart
+
+- Commands run: focused TDD cycles -> expected compile failures before each production API; rustfmt --edition 2021 --check src/gui.rs src/app_state.rs src/text_tracker.rs src/tts_engine.rs -> passed; cargo test -> 25 passed, 0 failed; cargo build --release -> passed; git diff --check -> passed.
+- Deployment: release and /Users/taylorparsons/.local/bin/piper-tts-reader SHA-256 both c89b8a0d7b4bb54bd2cc673cd060f7a432a0838940932cb97df4be2c2752e594; LaunchAgent gui/501/com.piper-reader.agent running as PID 13803; listener on 127.0.0.1:7845 returned HTTP 403 without an allowed extension Origin, proving the installed process is serving.
+- Decisions: D-20260804-1106.
+- Risks / open questions: Native click/cancel/jump audio acceptance remains under T-003 for the user to exercise. Automated visual control was unavailable because macOS denied assistive access; a temporary duplicate reader process was terminated and the LaunchAgent instance remains running.

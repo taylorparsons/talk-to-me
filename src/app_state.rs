@@ -1,11 +1,23 @@
 use crate::audio_player::AudioPlayer;
 use crate::models::{AppStatus, StreamingChunk, TextSpan, VoiceInfo};
 use crate::speed_control::SpeedControl;
-use crate::text_tracker::TextPositionTracker;
+use crate::text_tracker::{sentence_suffix, TextPositionTracker};
 use crate::tts_engine;
 use std::sync::mpsc::{self, Receiver};
 use std::sync::Arc;
 use std::thread;
+
+fn validated_restart_span(
+    current_snapshot: &Arc<str>,
+    proposed_snapshot: &Arc<str>,
+    span: TextSpan,
+) -> Option<TextSpan> {
+    if !Arc::ptr_eq(current_snapshot, proposed_snapshot) {
+        return None;
+    }
+    sentence_suffix(current_snapshot, &span)?;
+    Some(span)
+}
 
 /// Application state machine coordinating all components.
 pub struct AppState {
@@ -52,12 +64,37 @@ impl AppState {
             return;
         }
 
+        let snapshot = Arc::from(self.text.as_str());
+        self.start_playback(snapshot, None);
+    }
+
+    /// Stop the current read and begin a new run at an exact sentence from the
+    /// immutable snapshot shown in the read-along panel.
+    pub fn on_play_from_sentence(&mut self, snapshot: &Arc<str>, span: TextSpan) -> bool {
+        let Some(span) = validated_restart_span(&self.text_snapshot, snapshot, span) else {
+            return false;
+        };
+        let snapshot = Arc::clone(snapshot);
+        self.on_stop_clicked();
+        self.start_playback(snapshot, Some(span))
+    }
+
+    fn start_playback(&mut self, snapshot: Arc<str>, start_span: Option<TextSpan>) -> bool {
         // Validate text
-        if self.text.trim().is_empty() {
+        if snapshot.trim().is_empty() {
             self.status = AppStatus::Error {
                 message: "No text available for synthesis. Please enter some text.".to_string(),
             };
-            return;
+            return false;
+        }
+
+        if let Some(span) = &start_span {
+            if sentence_suffix(&snapshot, span).is_none() {
+                self.status = AppStatus::Error {
+                    message: "The selected sentence is no longer available.".to_string(),
+                };
+                return false;
+            }
         }
 
         // Check Piper availability
@@ -66,7 +103,7 @@ impl AppState {
             self.status = AppStatus::Error {
                 message: "Piper CLI binary not found or not executable. Please install Piper or configure its path.".to_string(),
             };
-            return;
+            return false;
         }
 
         // Get voice
@@ -76,12 +113,13 @@ impl AppState {
                 self.status = AppStatus::Error {
                     message: "No voice selected. Please select a voice.".to_string(),
                 };
-                return;
+                return false;
             }
         };
 
-        // Publish snapshot before spawning thread
-        self.text_snapshot = Arc::from(self.text.as_str());
+        // Publish snapshot before spawning thread. Sentence restarts retain the
+        // exact Arc so the GUI's proposal identity remains meaningful.
+        self.text_snapshot = snapshot;
 
         // Transition to Synthesizing
         self.status = AppStatus::Synthesizing {
@@ -99,8 +137,19 @@ impl AppState {
 
         // Spawn background synthesis thread — sends chunks as each sentence completes
         thread::spawn(move || {
-            let _ = tts_engine::synthesize_streaming(&text, &voice, length_scale, tx);
+            let _ = match start_span {
+                Some(span) => tts_engine::synthesize_streaming_from(
+                    &text,
+                    &voice,
+                    length_scale,
+                    Some(span),
+                    tx,
+                ),
+                None => tts_engine::synthesize_streaming(&text, &voice, length_scale, tx),
+            };
         });
+
+        true
     }
 
     /// Handle the Stop button click.
@@ -341,6 +390,42 @@ mod tests {
     fn paused_speed_change_uses_the_original_synthesis_rate_as_its_baseline() {
         assert_eq!(AppState::playback_rate(0.8, 0.5), 1.6);
         assert_eq!(AppState::playback_rate(0.8, 0.8), 1.0);
+    }
+
+    #[test]
+    fn restart_accepts_an_exact_sentence_from_the_current_snapshot() {
+        let snapshot: Arc<str> = Arc::from("First. Second.");
+
+        assert_eq!(
+            validated_restart_span(&snapshot, &snapshot, TextSpan { start: 6, end: 14 }),
+            Some(TextSpan { start: 6, end: 14 })
+        );
+    }
+
+    #[test]
+    fn restart_rejects_the_same_offsets_from_a_different_snapshot() {
+        let current: Arc<str> = Arc::from("First. Second.");
+        let stale: Arc<str> = Arc::from("First. Second.");
+
+        assert_eq!(
+            validated_restart_span(&current, &stale, TextSpan { start: 6, end: 14 }),
+            None
+        );
+    }
+
+    #[test]
+    fn stale_restart_request_does_not_stop_current_playback() {
+        let current: Arc<str> = Arc::from("First. Second.");
+        let stale: Arc<str> = Arc::from("First. Second.");
+        let mut state = AppState::new(vec![], 1.0);
+        state.text_snapshot = Arc::clone(&current);
+        state.status = AppStatus::Playing;
+
+        let restarted = state.on_play_from_sentence(&stale, TextSpan { start: 6, end: 14 });
+
+        assert!(!restarted);
+        assert_eq!(state.status, AppStatus::Playing);
+        assert!(Arc::ptr_eq(&state.text_snapshot, &current));
     }
 
     proptest! {

@@ -68,6 +68,15 @@ pub fn split_sentences(text: &str) -> Vec<TextSpan> {
     spans
 }
 
+/// Return the selected sentence and every sentence after it using byte offsets
+/// from the unchanged full document. The selected span must exactly match a
+/// sentence boundary from [`split_sentences`].
+pub fn sentence_suffix(text: &str, selected: &TextSpan) -> Option<Vec<TextSpan>> {
+    let spans = split_sentences(text);
+    let selected_index = spans.iter().position(|span| span == selected)?;
+    Some(spans.into_iter().skip(selected_index).collect())
+}
+
 /// Estimate timing for segments based on proportional character count.
 /// Assigns each sentence a duration proportional to its character count relative to total.
 /// First segment starts at zero, segments are contiguous, last segment ends at total_duration.
@@ -199,6 +208,27 @@ impl Default for TextPositionTracker {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sentence_suffix_starts_at_the_selected_full_document_span() {
+        let text = "Intro. Café starts. Last.";
+        let selected = TextSpan { start: 6, end: 20 };
+
+        assert_eq!(
+            sentence_suffix(text, &selected),
+            Some(vec![
+                TextSpan { start: 6, end: 20 },
+                TextSpan { start: 20, end: 26 },
+            ])
+        );
+    }
+
+    #[test]
+    fn sentence_suffix_rejects_a_partial_or_stale_span() {
+        let text = "Intro. Café starts. Last.";
+
+        assert_eq!(sentence_suffix(text, &TextSpan { start: 7, end: 20 }), None);
+    }
 
     #[test]
     fn reset_discards_segments_from_previous_playback() {

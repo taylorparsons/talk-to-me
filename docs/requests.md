@@ -181,3 +181,12 @@ The beginning of the selected sentence, it should confirm with the user that the
 
 ### Request (verbatim):
 yes it should keep playing during the dialog
+
+## CR-20260804-1211
+
+### Metadata
+- **Date:** 2026-08-04 12:11
+- **Source:** chat
+
+### Request (verbatim):
+implement it

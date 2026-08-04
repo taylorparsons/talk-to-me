@@ -1,5 +1,5 @@
 use crate::models::{AudioBuffer, StreamingChunk, TextSpan, TimedSegment, VoiceInfo};
-use crate::text_tracker::split_sentences;
+use crate::text_tracker::{sentence_suffix, split_sentences};
 use anyhow::{bail, Context, Result};
 use rodio::{Decoder, Source};
 use std::fs;
@@ -67,20 +67,26 @@ pub fn get_piper_path() -> PathBuf {
     PathBuf::from("piper")
 }
 
-/// Synthesize text in a streaming fashion using a SINGLE Piper process.
-///
-/// All sentences are fed to one Piper invocation via stdin. The raw PCM output
-/// is read incrementally from stdout, and sentence boundaries are estimated
-/// proportionally by character count. This avoids the per-sentence model load
-/// penalty (10-20+ seconds) since the model only loads once.
-///
-/// As each sentence's estimated audio is accumulated, a `StreamingChunk::SentenceReady`
-/// is sent on `chunk_tx`. When all audio is received, `StreamingChunk::Done` is sent.
-/// If Piper fails, `StreamingChunk::Error` is sent.
+/// Synthesize a complete document in a streaming fashion using one Piper process.
 pub fn synthesize_streaming(
     text: &str,
     voice: &VoiceInfo,
     length_scale: f32,
+    chunk_tx: Sender<StreamingChunk>,
+) -> Result<()> {
+    synthesize_streaming_from(text, voice, length_scale, None, chunk_tx)
+}
+
+/// Synthesize either the complete document or an exact sentence suffix.
+///
+/// Piper receives one sentence per input line and writes one completed WAV per
+/// line while keeping the model loaded. Timed segments use media time starting
+/// at zero but always retain byte offsets into the unchanged full document.
+pub fn synthesize_streaming_from(
+    text: &str,
+    voice: &VoiceInfo,
+    length_scale: f32,
+    start_span: Option<TextSpan>,
     chunk_tx: Sender<StreamingChunk>,
 ) -> Result<()> {
     // Validate input
@@ -101,8 +107,16 @@ pub fn synthesize_streaming(
         return Ok(());
     }
 
-    // Split text into sentences
-    let spans = split_sentences(text);
+    let spans = match playback_spans(text, start_span.as_ref()) {
+        Some(spans) => spans,
+        None => {
+            let _ = chunk_tx.send(StreamingChunk::Error(
+                "The selected sentence is no longer available.".to_string(),
+            ));
+            let _ = chunk_tx.send(StreamingChunk::Done);
+            return Ok(());
+        }
+    };
     if spans.is_empty() {
         let _ = chunk_tx.send(StreamingChunk::Error(
             "No valid sentences found in text".to_string(),
@@ -112,6 +126,13 @@ pub fn synthesize_streaming(
     }
 
     synthesize_single_process(&piper_path, text, voice, length_scale, &spans, &chunk_tx)
+}
+
+fn playback_spans(text: &str, start_span: Option<&TextSpan>) -> Option<Vec<TextSpan>> {
+    match start_span {
+        Some(span) => sentence_suffix(text, span),
+        None => Some(split_sentences(text)),
+    }
 }
 
 /// Core implementation: spawn one Piper process and stream its completed per-line WAV files.
@@ -409,6 +430,76 @@ mod tests {
     use crate::models::Quality;
     use std::fs;
     use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn selected_playback_spans_begin_at_the_requested_sentence() {
+        let text = "Intro.\nCafé starts.\nLast.";
+        let all_spans = split_sentences(text);
+
+        assert_eq!(
+            playback_spans(text, Some(&all_spans[1])),
+            Some(vec![all_spans[1].clone(), all_spans[2].clone()])
+        );
+    }
+
+    #[test]
+    fn selected_sentence_suffix_keeps_full_document_offsets() {
+        let temp = tempfile::tempdir().unwrap();
+        let pcm = vec![0_u8; 44_100];
+        let wav_path = temp.path().join("sentence.wav");
+        fs::write(&wav_path, build_wav(&pcm, 22_050, 1, 16)).unwrap();
+
+        let fake_piper = temp.path().join("fake-piper");
+        let script = format!(
+            "#!/bin/sh\n\
+             output_dir=''\n\
+             while [ \"$#\" -gt 0 ]; do\n\
+               case \"$1\" in\n\
+                 --output-dir) output_dir=\"$2\"; shift 2 ;;\n\
+                 *) shift ;;\n\
+               esac\n\
+             done\n\
+             while IFS= read -r line; do :; done\n\
+             /bin/cp '{}' \"$output_dir/100.wav\"\n\
+             echo \"INFO:__main__:Wrote $output_dir/100.wav\" >&2\n\
+             /bin/cp '{}' \"$output_dir/200.wav\"\n\
+             echo \"INFO:__main__:Wrote $output_dir/200.wav\" >&2\n",
+            wav_path.display(),
+            wav_path.display(),
+        );
+        fs::write(&fake_piper, script).unwrap();
+        let mut permissions = fs::metadata(&fake_piper).unwrap().permissions();
+        permissions.set_mode(0o755);
+        fs::set_permissions(&fake_piper, permissions).unwrap();
+
+        let text = "Intro.\nCafé starts.\nLast.";
+        let all_spans = split_sentences(text);
+        let selected_spans = sentence_suffix(text, &all_spans[1]).unwrap();
+        let selected = all_spans[1].clone();
+        let voice = VoiceInfo {
+            name: "test".to_string(),
+            language: "en".to_string(),
+            quality: Quality::Medium,
+            model_path: temp.path().join("fake.onnx"),
+            config_path: temp.path().join("fake.onnx.json"),
+        };
+        let (tx, rx) = mpsc::channel();
+
+        synthesize_single_process(&fake_piper, text, &voice, 1.0, &selected_spans, &tx).unwrap();
+
+        let segments: Vec<TimedSegment> = rx
+            .try_iter()
+            .filter_map(|chunk| match chunk {
+                StreamingChunk::SentenceReady { segment, .. } => Some(segment),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(segments.len(), 2);
+        assert_eq!(segments[0].start_time, Duration::ZERO);
+        assert_eq!(segments[0].span, selected);
+        assert_eq!(segments[0].text, text[selected.start..selected.end]);
+        assert_eq!(segments[1].span, all_spans[2]);
+    }
 
     #[test]
     fn streaming_timing_uses_each_piper_utterances_real_wav_duration() {
