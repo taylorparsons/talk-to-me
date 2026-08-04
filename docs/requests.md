@@ -145,3 +145,12 @@ note I pressed pause and re-start and perhaps this is what took it out of sync
 
 ### Request (verbatim):
 actually I am testing again right now and it is not in sycn for normal play
+
+## CR-20260804-0951
+
+### Metadata
+- **Date:** 2026-08-04 09:51
+- **Source:** chat
+
+### Request (verbatim):
+checkin all changes and push to remote as a patch fix for the tracking bug

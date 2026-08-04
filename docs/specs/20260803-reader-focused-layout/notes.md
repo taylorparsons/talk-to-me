@@ -72,3 +72,13 @@ Goal: Record the T-007 implementation commit
 
 - Commit: 63a20c6 — T-007 read-along/audio synchronization repair.
 - Remote publication: not requested; commit remains local on `feat/arc-str-text-snapshot`.
+
+## S-20260804-0952
+Skills: athena, github:yeet, superpowers:verification-before-completion
+Goal: Publish the tracking-alignment patch to the remote branch
+
+- Input: CR-20260804-0951 requested check-in and remote publication as a patch fix.
+- Commands run: `cargo test` -> 16 passed, 0 failed; `cargo build --release` -> pass; `git diff --check` -> pass.
+- Publication target: `origin/feat/arc-str-text-snapshot`; push pending.
+- Decisions: none; no PR requested.
+- Risks / open questions: eight pre-existing compiler warnings remain unrelated to the tracking patch.
