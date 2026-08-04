@@ -100,3 +100,10 @@ Goal: Define confirmed sentence selection and restart behavior
 - Commands run: ./scripts/owl context -> active reader-focused layout loaded; ./scripts/owl show FR-015 -> requirement and acceptance traceability resolved; git diff --check -> passed; placeholder scan -> passed.
 - Decisions: D-20260804-1106.
 - Risks / open questions: Implementation and runtime acceptance remain pending under T-009 and T-003. The restart must retain full-document UTF-8 byte offsets and reject stale snapshot selections.
+
+## S-20260804-1108
+Skills: athena, superpowers:brainstorming
+Goal: Link the approved sentence-selection design to Git history
+
+- Commit: a2a17ca records T-008, FR-015, the approved design, and its request/decision traceability.
+- Implementation remains pending under T-009; no production code changed in this commit.
