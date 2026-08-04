@@ -20,6 +20,7 @@
 - FR-011: Playback must offer Pause without losing its reading position; pausing opens the pocket and enables a live speed adjustment, and resuming continues the same read at the selected rate. (Sources: CR-20260803-1246; D-20260803-1247)
 - FR-012: Editing or pasting new reader text must automatically open the control pocket. (Sources: CR-20260803-1301)
 - FR-013: The visible Stop control must use its red square treatment only while audio is actively playing; it must remain available but neutral while paused. (Sources: CR-20260803-1302)
+- FR-014: During long-text playback, the highlighted read-along span must remain aligned with the words currently heard during normal playback, including after paragraph boundaries, pause/resume, and non-default playback speeds. (Sources: CR-20260804-0917; CR-20260804-0918; CR-20260804-0919; D-20260804-0922)
 
 ## Release documentation
 

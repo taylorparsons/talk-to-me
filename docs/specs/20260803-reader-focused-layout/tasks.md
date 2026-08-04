@@ -2,7 +2,7 @@
 
 ## IN PROGRESS
 
-- T-003: Build, run regression tests, and visually verify the reader-focused playback layout. (Implements: FR-009, FR-010, FR-011, FR-012, FR-013) (Skills: athena, superpowers:verification-before-completion)
+- T-003: Build, run regression tests, and visually verify the reader-focused playback layout. (Implements: FR-009, FR-010, FR-011, FR-012, FR-013, FR-014) (Skills: athena, superpowers:verification-before-completion)
 
 ## NEXT
 
@@ -10,6 +10,7 @@
 
 ## DONE
 
+- 2026-08-04: T-007: Replaced character-rate timing guesses with Piper's real per-line WAV durations and replaced wall-clock highlighting with Rodio media-position tracking across chunks, pause/resume, and speed changes. (Implements: FR-014) (Skills: athena, superpowers:systematic-debugging, superpowers:test-driven-development, superpowers:verification-before-completion)
 - 2026-08-03: T-001: Replaced the full-width voice, speed, and playback rows with a collapsible left control pocket; active playback exposes a red square Stop control without opening the pocket. (Implements: FR-009) (Skills: athena, superpowers:test-driven-development)
 - 2026-08-03: T-002: Replaced the fixed-height nested reader scroller with one remaining-height read-along panel with an always-visible scrollbar, top-aligned highlight following, manual scroll-ahead pause, and Return to current. (Implements: FR-010) (Skills: athena, superpowers:test-driven-development)
 - 2026-08-03: T-004: Added pause/resume state, frozen playback-position tracking while paused, runtime sink-speed adjustment relative to the original Piper synthesis rate, and the revised `+`/`−` pocket contract. (Implements: FR-009, FR-011) (Skills: athena, superpowers:test-driven-development)

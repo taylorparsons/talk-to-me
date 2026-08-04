@@ -118,3 +118,30 @@ only show this play stop button when the pocket is closed not when it is open
 
 ### Request (verbatim):
 check in all changes and put to remote
+
+## CR-20260804-0917
+
+### Metadata
+- **Date:** 2026-08-04 09:17
+- **Source:** chat
+
+### Request (verbatim):
+the application with running the highlighted text is not alinged with what is being read.  For the text below I hear it it at 14, see the image for what is highlighted
+
+## CR-20260804-0918
+
+### Metadata
+- **Date:** 2026-08-04 09:18
+- **Source:** chat
+
+### Request (verbatim):
+note I pressed pause and re-start and perhaps this is what took it out of sync
+
+## CR-20260804-0919
+
+### Metadata
+- **Date:** 2026-08-04 09:19
+- **Source:** chat
+
+### Request (verbatim):
+actually I am testing again right now and it is not in sycn for normal play

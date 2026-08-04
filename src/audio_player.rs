@@ -1,10 +1,10 @@
 use crate::models::AudioBuffer;
 use anyhow::{Context, Result};
-use rodio::{Decoder, OutputStream, OutputStreamHandle, Sink};
+use rodio::{Decoder, OutputStream, OutputStreamHandle, Sink, Source};
 use std::io::Cursor;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 /// Audio player that plays synthesized WAV audio through the system audio output.
 /// Supports streaming: chunks can be appended sequentially and play without gaps.
@@ -12,9 +12,7 @@ pub struct AudioPlayer {
     _stream: Option<OutputStream>,
     stream_handle: Option<OutputStreamHandle>,
     sink: Option<Sink>,
-    play_start: Option<Instant>,
-    paused_at: Option<Instant>,
-    paused_duration: Duration,
+    chunk_end_positions: Vec<Duration>,
     playing: Arc<AtomicBool>,
 }
 
@@ -27,9 +25,7 @@ impl AudioPlayer {
             _stream: Some(stream),
             stream_handle: Some(stream_handle),
             sink: None,
-            play_start: None,
-            paused_at: None,
-            paused_duration: Duration::ZERO,
+            chunk_end_positions: Vec::new(),
             playing: Arc::new(AtomicBool::new(false)),
         })
     }
@@ -41,9 +37,7 @@ impl AudioPlayer {
         if let Some(sink) = self.sink.take() {
             sink.stop();
         }
-        self.play_start = None;
-        self.paused_at = None;
-        self.paused_duration = Duration::ZERO;
+        self.chunk_end_positions.clear();
         self.playing.store(false, Ordering::SeqCst);
 
         let stream_handle = self
@@ -53,9 +47,7 @@ impl AudioPlayer {
 
         let sink = Sink::try_new(stream_handle).context("Failed to create audio sink")?;
         self.sink = Some(sink);
-        self.play_start = Some(Instant::now());
-        self.paused_at = None;
-        self.paused_duration = Duration::ZERO;
+        self.chunk_end_positions.clear();
         self.playing.store(true, Ordering::SeqCst);
 
         Ok(())
@@ -71,6 +63,15 @@ impl AudioPlayer {
 
         let cursor = Cursor::new(audio.data);
         let source = Decoder::new(cursor).context("Failed to decode WAV audio chunk")?;
+        let duration = source
+            .total_duration()
+            .context("WAV audio chunk did not report its duration")?;
+        let prior_end = self
+            .chunk_end_positions
+            .last()
+            .copied()
+            .unwrap_or(Duration::ZERO);
+        self.chunk_end_positions.push(prior_end + duration);
         sink.append(source);
 
         Ok(())
@@ -81,9 +82,7 @@ impl AudioPlayer {
         if let Some(sink) = self.sink.take() {
             sink.stop();
         }
-        self.play_start = None;
-        self.paused_at = None;
-        self.paused_duration = Duration::ZERO;
+        self.chunk_end_positions.clear();
         self.playing.store(false, Ordering::SeqCst);
     }
 
@@ -92,7 +91,6 @@ impl AudioPlayer {
         if let Some(sink) = &self.sink {
             if !sink.is_paused() {
                 sink.pause();
-                self.paused_at = Some(Instant::now());
             }
         }
     }
@@ -102,9 +100,6 @@ impl AudioPlayer {
         if let Some(sink) = &self.sink {
             if sink.is_paused() {
                 sink.play();
-                if let Some(paused_at) = self.paused_at.take() {
-                    self.paused_duration += paused_at.elapsed();
-                }
             }
         }
     }
@@ -135,16 +130,36 @@ impl AudioPlayer {
         }
     }
 
-    /// Get the current playback position as elapsed duration since streaming started.
+    /// Get the current media position reported by the sink, accumulated across WAV chunks.
     pub fn get_playback_position(&self) -> Duration {
-        match self.play_start {
-            Some(start) => {
-                let end = self.paused_at.unwrap_or_else(Instant::now);
-                end.duration_since(start)
-                    .saturating_sub(self.paused_duration)
+        let Some(sink) = &self.sink else {
+            return Duration::ZERO;
+        };
+
+        // `Sink::get_pos` is relative to the source currently playing. Pair it
+        // with the queue length to add durations of already-consumed chunks.
+        // Retry once if a source boundary is crossed between the two reads.
+        for _ in 0..2 {
+            let remaining_before = sink.len();
+            // Rodio reports output-clock time for the current source. Convert
+            // it back to the source-media timeline used by TimedSegment.
+            let position_in_chunk = sink.get_pos().mul_f32(sink.speed());
+            let remaining_after = sink.len();
+            if remaining_before == remaining_after {
+                let completed = self
+                    .chunk_end_positions
+                    .len()
+                    .saturating_sub(remaining_after);
+                let completed_duration = completed
+                    .checked_sub(1)
+                    .and_then(|index| self.chunk_end_positions.get(index))
+                    .copied()
+                    .unwrap_or(Duration::ZERO);
+                return completed_duration + position_in_chunk;
             }
-            None => Duration::ZERO,
         }
+
+        Duration::ZERO
     }
 }
 
@@ -155,9 +170,7 @@ impl Default for AudioPlayer {
             _stream: None,
             stream_handle: None,
             sink: None,
-            play_start: None,
-            paused_at: None,
-            paused_duration: Duration::ZERO,
+            chunk_end_positions: Vec::new(),
             playing: Arc::new(AtomicBool::new(false)),
         })
     }
@@ -168,3 +181,66 @@ impl Default for AudioPlayer {
 // This is required to share AppState between the GUI thread and the HTTP server thread.
 unsafe impl Send for AudioPlayer {}
 unsafe impl Sync for AudioPlayer {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rodio::buffer::SamplesBuffer;
+
+    #[test]
+    fn playback_position_comes_from_audio_consumed_by_the_sink() {
+        let (sink, mut output) = Sink::new_idle();
+        sink.append(SamplesBuffer::new(1, 1_000, vec![0.0_f32; 2_000]));
+
+        let player = AudioPlayer {
+            _stream: None,
+            stream_handle: None,
+            sink: Some(sink),
+            chunk_end_positions: vec![Duration::from_secs(2)],
+            playing: Arc::new(AtomicBool::new(true)),
+        };
+
+        for _ in 0..1_000 {
+            let _ = output.next();
+        }
+
+        let position = player.get_playback_position();
+        assert!(position >= Duration::from_millis(900));
+        assert!(position <= Duration::from_millis(1_100));
+    }
+
+    #[test]
+    fn playback_position_tracks_media_after_a_paused_speed_change() {
+        let (sink, mut output) = Sink::new_idle();
+        sink.append(SamplesBuffer::new(1, 1_000, vec![0.0_f32; 5_000]));
+
+        let mut player = AudioPlayer {
+            _stream: None,
+            stream_handle: None,
+            sink: Some(sink),
+            chunk_end_positions: vec![Duration::from_secs(5)],
+            playing: Arc::new(AtomicBool::new(true)),
+        };
+
+        for _ in 0..1_000 {
+            let _ = output.next();
+        }
+        player.pause();
+        player.set_speed(2.0);
+        player.resume();
+        // At 2x, the output device consumes 2,000 source samples per wall second.
+        for _ in 0..2_000 {
+            let _ = output.next();
+        }
+
+        let position = player.get_playback_position();
+        assert!(
+            position >= Duration::from_millis(2_800),
+            "position was {position:?}"
+        );
+        assert!(
+            position <= Duration::from_millis(3_200),
+            "position was {position:?}"
+        );
+    }
+}

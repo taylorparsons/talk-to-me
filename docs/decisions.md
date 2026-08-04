@@ -49,3 +49,12 @@ PRD: Reader-focused playback layout
 Decision: The collapsed pocket shows `+`; the expanded pocket shows `−`. Starting or resuming playback collapses the pocket. A visible Pause control pauses the active audio, opens the pocket, enables speed adjustment, and exposes Resume. Speed changes while paused immediately update the active audio sink as well as the saved next-playback setting.
 Rationale: Rodio 0.20 provides pause, resume, and runtime sink-speed controls, so the user can adjust the current read without discarding its position.
 Alternatives considered: Only save speed for a later read; rejected because it would require stopping/restarting to hear the new speed. Stop and resynthesize at a new Piper length scale; rejected because it loses the current reading position.
+
+## D-20260804-0922
+Date: 2026-08-04 09:22
+Inputs: CR-20260804-0917
+PRD: FR-014
+
+Decision: Replace character-rate sentence timing estimates with Piper's actual per-input-line WAV boundaries from one persistent output-directory process, and derive the active playback position from Rodio Sink::get_pos().
+Rationale: The reported normal-play drift comes from the fixed bytes-per-character estimate assigning incorrect durations to early spans; wall-clock tracking also diverges after pause/resume speed changes. Piper closes and reports one WAV per input line without reloading the model, and Rodio's media position accounts for pause and speed.
+Alternatives considered: Keep proportional timing with a tuned average was rejected because speech duration varies by content and drift remains; start a new Piper process per sentence was rejected because it repeats model load latency; scale the existing wall clock was rejected because it does not represent actual sink playback or repair wrong sentence boundaries.

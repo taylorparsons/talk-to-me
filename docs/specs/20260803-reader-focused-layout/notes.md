@@ -54,3 +54,14 @@ Goal: Commit all remaining changes and publish the branch
 - Commands run: reviewed every remaining project change; committed the Kiro checklist and ATHENA index/request/spec/task/note records as ed836d4.
 - Decisions: none.
 - Risks / open questions: T-003 remains in progress because macOS screen capture is still denied; all other requested changes are committed.
+
+## S-20260804-0935
+Skills: athena, superpowers:systematic-debugging, superpowers:test-driven-development, superpowers:verification-before-completion
+Goal: Keep long-text highlighting aligned with spoken audio through normal playback, pause/resume, and speed changes
+
+- Root cause: `synthesize_single_process` assigned sentence boundaries using a fixed 3528-bytes-per-character estimate, so content-dependent duration errors compounded through long text; `AudioPlayer` separately used elapsed wall time instead of Rodio's media position.
+- Red/green evidence: `cargo test tts_engine::tests::streaming_timing_uses_each_piper_utterances_real_wav_duration -- --exact --nocapture` failed with `[400ms, 3.6s]` instead of `[1s, 3s]`, then passed after using Piper's per-line WAV outputs; the two audio-position tests failed before sink media tracking and passed after it.
+- Commands run: installed Piper `--output-dir` smoke -> two `Wrote` events and WAV durations 1.428027s/5.259320s; `rustfmt --edition 2021 --check src/audio_player.rs src/tts_engine.rs` -> pass; `cargo test` -> 16 passed, 0 failed; `cargo build --release` -> pass; `git diff --check` -> pass.
+- Deployment: release and `/Users/taylorparsons/.local/bin/piper-tts-reader` SHA-256 both `ee298564545f61696164d9cde2bff2eb820f4ecd50393bf78e1c0cd14990838a`; LaunchAgent restarted at PID 36198; localhost `/status` returned HTTP 200 idle.
+- Decisions: D-20260804-0922.
+- Risks / open questions: user acceptance on the reported long passage remains part of T-003 visual verification; the build still reports eight pre-existing warnings unrelated to this fix.
