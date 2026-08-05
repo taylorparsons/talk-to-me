@@ -190,3 +190,90 @@ yes it should keep playing during the dialog
 
 ### Request (verbatim):
 implement it
+
+## CR-20260804-1255
+
+### Metadata
+- **Date:** 2026-08-04 12:55
+- **Source:** chat
+
+### Request (verbatim):
+start piper right click using the extention does not start it
+
+## CR-20260805-1033
+
+### Metadata
+- **Date:** 2026-08-05 10:33
+- **Source:** chat
+
+### Request (verbatim):
+this text stops reading on it's own, why ?  Part 6: Caller-layer divergences (conversation.py → conversational_llm.rs)
+Sources: CR-20260805-1017; D-20260805-1017.
+
+Parts 1-5 audited the delegation library. This part audits the delegation caller, which Parts 1-5 treated as a thin adapter and did not read. It is not thin. Files compared:
+
+Role	main	This branch
+Delegation library	scripts/conversation/garudust_delegate.py, scripts/conversation/proton_controller.py	claire-runtime/claire/src/delegation.rs
+Caller (this part)	docs/specs/20260706-reminders-lists/deploy/conversation.py::_async_handle_message	claire-runtime/claire/src/conversational_llm.rs::turn_with_context
+The library comparison holds up: triggers, forcing directives, the one-bounded-retry shape, the refusal phrase list, session-key derivation, response validation, and the fail-safe envelope are all faithful. Every divergence below is in the caller.
+
+6.1 Turn-end judges never run on a delegated turn — functional regression
+On main, speech is assigned inside the delegated branch, and the turn-end classifier block (if speech: → J5 open-task, Pattern-B shadow, and the reminders/lists action judge) sits after the if/else. A mail turn is therefore still classified like any other turn.
+
+On this branch, conversational_llm.rs:188 returns early on the delegated path, which makes the judge spawn at conversational_llm.rs:229 unreachable for those turns.
+
+Observable effect: “Check my email — and remind me to answer Dave tomorrow” creates a reminder on main and silently creates nothing here. The same applies to J5 open-task capture on any mail turn.
+
+This is the only item in Part 6 that is a straight regression against main rather than a design change, and it is the one worth a task.
+
+Not a divergence: the maybe_confirm early return at conversational_llm.rs:124. main also returns from its confirm branch before reaching the classifier block, so both branches skip judges on a send-confirmation turn. That one is parity.
+
+6.2 RAG runs before delegation, and its output is sent to garudust
+main passes a hardcoded empty tuple () as memory_source_ids at its maybe_delegate call site — delegation is decided before any retrieval happens at all.
+
+This branch does an embedding round-trip plus a vector search at conversational_llm.rs:133, ahead of maybe_delegate, and forwards the surviving hits at conversational_llm.rs:161-164. Two consequences:
+
+Every mail turn pays embedding + search latency that main never paid, on a path where the reply is not going to use the result.
+The garudust prompt carries provenance IDs main deliberately kept out. T-1470 exists because that prompt overflowed an 8192-token context window; adding bytes main never sent is a live concern, not a theoretical one.
+Neither is wrong by construction — forwarding provenance IDs was arguably the intent of the parameter — but it is a design change presented in Parts 1-5 as a faithful port, and it moves in the opposite direction from T-1470.
+
+6.3 device_id is hardcoded, narrowing two isolation boundaries
+conversational_llm.rs:108 sets device_id = Some("p10s") for every turn. main passes user_input.device_id, which is None for text/chat turns by HA’s own design — so on main a devui turn derives the session key claire:<conv>:nodevice and a voice turn derives claire:<conv>:<real-device>. Here every surface collapses into one device bucket.
+
+Nothing is currently broken by this, because the value is applied consistently on both the write and read side. What it removes is isolation. Two stores key on (conversation_id, device_id):
+
+scripts/proton_mail/broker.py:127 — _ordinal_lists, the “read the first email” ordinal cache.
+scripts/proton_mail/broker.py:28 — ApprovalController._pending, the pending-draft map that the "yes send it" gate checks.
+On main, a draft prepared during a devui turn was not confirmable from a voice turn. On this branch it is. That is a real narrowing of the write-path safety envelope, even though the exact-phrase gate, the 120-second TTL, and the re-hash-before-send check all still apply.
+
+6.4 continue_conversation has no port — untested change on the send path
+main sets result.continue_conversation = True on both the confirm branch and the delegated branch. That is what keeps the mic open so the user can say "yes send it" inside the draft’s 120-second TTL without issuing a wake word first — the readback line literally instructs them to do exactly that.
+
+This branch returns TurnDirective::NoChange on both paths. At claire-runtime/claire/src/audio.rs:1521, NoChange takes the destructive prepare_own_playback path, which closes the patient-listen session (the pinned T-912 contract); T-1440b then reopens it with post-reply grace.
+
+The end state may well be equivalent. But it is reached by a different mechanism with a different guarantee, and there is no test anywhere covering “draft readback → user says ‘yes send it’ without re-waking → send succeeds”. Until such a test runs live, treat send-path parity as unverified, not confirmed — Part 3’s diagrams currently assert it.
+
+6.5 Non-finding: last_turn_status is better than main, not worse
+Worth recording so a future reader does not “fix” it back. conversational_llm.rs:298’s classify_reply_status emits "ok" / "empty" / "refused". main writes only "ok" / "failed" — its delegated branch sets _garudust_previous_status[conv_id] = "ok" unconditionally, regardless of what the reply looked like.
+
+Consequence: main’s own "try again" retry trigger (route_trigger’s retry arm, which requires a previous status in {refused, empty, failed}) can never fire after a refusal-shaped delegated reply. On this branch it can. That is a genuine improvement the port made, apparently incidentally.
+
+Its one flaw: the last_turn_status map is never evicted, while ConversationActor’s conversation history is LRU-bounded — so a conversation evicted from history keeps its status entry forever. Bounded growth, low priority, but it should follow the same eviction policy.
+
+## CR-20260805-1045
+
+### Metadata
+- **Date:** 2026-08-05 10:45
+- **Source:** chat
+
+### Request (verbatim):
+compare the current code to the previous to see if the last changed caused it
+
+## CR-20260805-1050
+
+### Metadata
+- **Date:** 2026-08-05 10:50
+- **Source:** chat
+
+### Request (verbatim):
+add logging so we can capture it the next time it happens, relaunch the app when the logging is working

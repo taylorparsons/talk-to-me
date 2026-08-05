@@ -67,3 +67,12 @@ PRD: Reader-focused playback layout
 Decision: Make each sentence in the read-along panel a selectable start target. A click opens a non-blocking confirmation that leaves current audio playing. Confirming restarts playback at the selected sentence while retaining full-document text offsets; declining, closing, or escaping leaves playback unchanged.
 Rationale: Sentence boundaries match Piper's synthesis units, make selection predictable, and preserve synchronization and immutable-snapshot safety. Keeping audio running makes cancellation truly non-disruptive.
 Alternatives considered: Arbitrary word selection was rejected because it creates unclear phrase boundaries and offset complexity. Immediate double-click restart was rejected because it makes accidental playback jumps too easy.
+
+## D-20260805-1051
+Date: 2026-08-05 10:51
+Inputs: CR-20260805-1050
+PRD: FR-016
+
+Decision: Persist metadata-only structured playback diagnostics to the existing LaunchAgent stderr log. Record a run ID, text length and non-reversible fingerprint, sentence and completed-segment counts, Piper lifecycle and stderr errors, audio queue transitions, and the final playback outcome without recording document text or excerpts.
+Rationale: The next early termination must be diagnosable while protecting private content commonly read by the application and reusing the already-deployed log path.
+Alternatives considered: Short text excerpts would improve immediate readability but persist private content; full input logging would be most revealing but creates an unacceptable privacy exposure; in-memory-only diagnostics would disappear on crash or relaunch.

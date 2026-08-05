@@ -15,6 +15,7 @@ Make reading the dominant playback experience while keeping interruption and set
 - FR-013: The visible Stop control must use its red square treatment only while audio is actively playing; it must remain available but neutral while paused. (Sources: CR-20260803-1302)
 - FR-014: During long-text playback, the highlighted read-along span must remain aligned with the words currently heard during normal playback, including after paragraph boundaries, pause/resume, and non-default playback speeds. (Sources: CR-20260804-0917; CR-20260804-0918; CR-20260804-0919; CR-20260804-0951; D-20260804-0922)
 - FR-015: During an active or paused read, the user must be able to select a sentence in the read-along panel and confirm restarting from its beginning. The confirmation must not pause active audio; confirming restarts from that sentence with synchronized full-document highlighting, while declining, closing, or escaping preserves the current playback state. (Sources: CR-20260804-1014; CR-20260804-1056; CR-20260804-1058; D-20260804-1106)
+- FR-016: Every playback run must write persistent metadata-only diagnostics to the installed app's existing stderr log, including a run identifier, document size and non-plaintext fingerprint, expected and completed segment counts, Piper lifecycle and categorized failures, audio-queue transitions, and the final playback outcome. Diagnostics must never record document text or excerpts. (Sources: CR-20260805-1050; D-20260805-1051)
 
 ## Acceptance scenarios
 
@@ -32,8 +33,12 @@ Make reading the dominant playback experience while keeping interruption and set
 - Clicking a sentence in the read-along panel marks it as a proposed destination and opens a confirmation that previews the sentence without pausing active audio. (Verifies: FR-015)
 - Confirming the destination stops the current queue, restarts from the beginning of that sentence, continues through the remaining text, and keeps highlights aligned to the unchanged full-document snapshot. (Verifies: FR-015)
 - Declining, closing, or escaping the confirmation leaves playing audio uninterrupted; if playback was paused, it remains paused. (Verifies: FR-015)
+- A normal completed read writes start, Piper/segment, queue, synthesis-complete, and playback-complete events carrying one run identifier to `/tmp/piper-reader.err`. (Verifies: FR-016)
+- A Piper timeout, process failure, partial-segment result, WAV read/decode failure, or audio-queue failure writes a categorized failure and a final outcome for the same run even when audio had already begun. (Verifies: FR-016)
+- Diagnostic events contain document byte/character counts, a non-plaintext fingerprint, offsets, counts, timings, and status metadata but never contain the document text or an excerpt from it. (Verifies: FR-016)
+- Relaunching the installed LaunchAgent app preserves prior diagnostics and appends new events to the configured stderr log. (Verifies: FR-016)
 
 ## Boundaries
 
-- This feature changes the desktop GUI, read-along interaction, and the playback start offset used for sentence synthesis and tracking.
+- This feature changes the desktop GUI, read-along interaction, playback start offset used for sentence synthesis and tracking, and persistent playback diagnostics.
 - It does not change voice-model discovery or the HTTP API.

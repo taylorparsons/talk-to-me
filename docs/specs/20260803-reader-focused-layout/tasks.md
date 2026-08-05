@@ -2,14 +2,16 @@
 
 ## IN PROGRESS
 
-- T-003: Build, run regression tests, and visually verify the reader-focused playback layout. (Implements: FR-009, FR-010, FR-011, FR-012, FR-013, FR-014, FR-015) (Skills: athena, superpowers:verification-before-completion)
+- (none)
 
 ## NEXT
 
-- (none)
+- T-011: Implement metadata-only playback lifecycle diagnostics, deploy the release binary, relaunch the LaunchAgent, and verify an appended smoke-test trace. (Implements: FR-016) (Skills: athena, superpowers:writing-plans, superpowers:executing-plans, superpowers:test-driven-development, superpowers:verification-before-completion)
+- T-003: Build, run regression tests, and visually verify the reader-focused playback layout. (Implements: FR-009, FR-010, FR-011, FR-012, FR-013, FR-014, FR-015) (Skills: athena, superpowers:verification-before-completion)
 
 ## DONE
 
+- 2026-08-05: T-010: Defined metadata-only persistent playback diagnostics, privacy boundaries, lifecycle event taxonomy, failure categories, and deployed-log acceptance. (Implements: FR-016) (Skills: athena, superpowers:brainstorming)
 - 2026-08-04: T-009: Added selectable sentence spans, a non-blocking confirmation, stale-snapshot rejection, and sentence-suffix Piper playback with full-document highlighting offsets; deployed the verified release for user acceptance. (Implements: FR-015) (Skills: athena, superpowers:writing-plans, superpowers:executing-plans, superpowers:test-driven-development, superpowers:verification-before-completion)
 - 2026-08-04: T-008: Defined the approved click-to-select sentence interaction, non-blocking confirmation behavior, restart data flow, and verification contract. (Implements: FR-015) (Skills: athena, superpowers:brainstorming)
 - 2026-08-04: T-007: Replaced character-rate timing guesses with Piper's real per-line WAV durations and replaced wall-clock highlighting with Rodio media-position tracking across chunks, pause/resume, and speed changes. (Implements: FR-014) (Skills: athena, superpowers:systematic-debugging, superpowers:test-driven-development, superpowers:verification-before-completion)

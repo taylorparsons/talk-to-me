@@ -132,3 +132,48 @@ Goal: Link sentence-selection implementation to Git history
 - Commit: 1a6f8b0 records T-009 source, regression tests, implementation plan, and ATHENA evidence.
 - Remote publication: not requested; commit remains local.
 - Remaining acceptance: T-003 keeps the native click/cancel/jump spoken-audio check in progress.
+
+## S-20260804-1258
+Skills: athena, superpowers:systematic-debugging
+Goal: Restore extension-to-reader availability
+
+- Commands run: launchctl print -> reader was not running with last exit 0; stat /tmp/piper-reader.err -> historical panic log last modified 2026-08-02; launchctl kickstart -> PID 34896 running; extension-equivalent POST /speak with chrome-extension Origin -> HTTP 200; POST /stop -> HTTP 200; GET /status -> idle with amy voice.
+- Root cause: The extension only sends HTTP to 127.0.0.1:7845 and cannot launch the desktop binary. The LaunchAgent has KeepAlive=false, so after the GUI exits the context-menu request has no server to contact.
+- Decisions: none; this request restored the existing process only and made no product change.
+- Risks / open questions: If right-click should launch or revive the app automatically, that is a separate behavior change requiring a launch-lifecycle design choice.
+
+## S-20260805-1039
+Skills: athena, superpowers:systematic-debugging
+Goal: Diagnose silent early playback termination for CR-20260805-1033
+
+- Request: CR-20260805-1033 reports that the supplied Part 6 passage stops reading on its own.
+- Exact-text reproduction: 6,072 bytes split into 84 playback spans; direct Piper Amy-medium synthesis produced 84/84 WAV files (19 MiB) without an error.
+- Live runtime: LaunchAgent PID 34896 remained running; deployed and release binary SHA-256 both c89b8a0d7b4bb54bd2cc673cd060f7a432a0838940932cb97df4be2c2752e594; `/status` continued to report `playing` during inspection.
+- Logs: `/tmp/piper-reader.err` remains the historical 2026-08-02 UTF-8 panic, not a current crash. macOS unified logs showed one CoreAudio overload-cycle error at 10:24:58 but no process fault.
+- Code finding: `AppState::poll_chunks_and_maybe_transition` surfaces `StreamingChunk::Error` only while status is Synthesizing; once status is Playing it discards the error. The following Done marks synthesis complete, so playback drains already queued chunks and returns to Idle with no visible or persistent explanation. This proves why a post-start synthesis failure appears as an unexplained early stop, but the specific transient failure for the reported occurrence was not recoverable because it was discarded and never logged.
+- Current-screen observation at 10:37 showed a different 4,766-character document loaded in the reader, so the exact reported passage was not available for non-disruptive in-app replay at inspection time.
+- No product code, PRD, spec, or task changes made. A fix would require reflecting CR-20260805-1033 in the PRD and adding regression coverage before implementation.
+
+## S-20260805-1047
+Skills: athena, superpowers:systematic-debugging
+Goal: Compare recent code changes against silent early playback termination
+
+- Request: CR-20260805-1045 asks whether the last code change caused CR-20260805-1033.
+- Immediate comparison baseline: dcb91b9 (pre-sentence-selection code) to 1a6f8b0 (deployed sentence-selection code).
+- Verdict on 1a6f8b0: ordinary Play is behaviorally unchanged. `on_play_clicked` now creates the same immutable full-text snapshot and calls `start_playback(snapshot, None)`; `synthesize_streaming` delegates to `synthesize_streaming_from(..., None, ...)`; `playback_spans(None)` returns the same `split_sentences(text)` used before. The Piper subprocess core, channel ordering, audio append path, Done handling, and post-start Error handling are unchanged for normal Play.
+- UI change in 1a6f8b0 re-splits/renders sentences as clickable labels each frame. This increases GUI work, but it does not stop or replace the Rodio sink without a confirmed `Move here` action; no code path from ordinary rendering calls `on_stop_clicked`.
+- Historical finding: the post-start Error suppression in `AppState::poll_chunks_and_maybe_transition` is blamed to initial commit b0546e1, not 1a6f8b0 or tracking patch 63a20c6.
+- Earlier tracking patch 63a20c6 did substantially change synthesis from heuristic raw PCM splitting to completed per-sentence WAV files and added strict errors for read/decode failures, 60-second no-completion timeout, nonzero Piper exit, and partial segment count. These new failures would be hidden by the pre-existing AppState suppression and could therefore expose the silent-stop symptom even though suppression itself is old.
+- Exact supplied passage exercised the current per-sentence design successfully: 84 input spans and 84 output WAV files. Therefore neither 1a6f8b0 nor a deterministic 63a20c6 incompatibility with this text is supported by reproduction evidence.
+- No product code, PRD, spec, or task changes made.
+
+## S-20260805-1053
+Skills: athena, superpowers:brainstorming
+Goal: Define persistent playback diagnostics for FR-016
+
+- Request: CR-20260805-1050.
+- Decision: D-20260805-1051 selects metadata-only persistent diagnostics in `/tmp/piper-reader.err`; no document text or excerpts.
+- Design: `docs/superpowers/specs/2026-08-05-playback-diagnostics-design.md` defines run ownership, event taxonomy, failure categories, final-outcome behavior, privacy boundary, tests, deployment, relaunch, and smoke verification.
+- PRD/spec: FR-016 and four acceptance scenarios added; T-010 completed; T-011 queued for implementation; T-003 returned to NEXT while diagnostics work takes priority.
+- Self-review: no placeholders, contradictory outcomes, missing failure categories, or untraced requirements found; `git diff --check` passed.
+- Risks / open questions: none; user approved the metadata-only design.
