@@ -277,3 +277,21 @@ compare the current code to the previous to see if the last changed caused it
 
 ### Request (verbatim):
 add logging so we can capture it the next time it happens, relaunch the app when the logging is working
+
+## CR-20260805-1153
+
+### Metadata
+- **Date:** 2026-08-05 11:53
+- **Source:** chat
+
+### Request (verbatim):
+build it
+
+## CR-20260806-0915
+
+### Metadata
+- **Date:** 2026-08-06 09:15
+- **Source:** chat
+
+### Request (verbatim):
+pick up from codex and I explicitly approve replacing /Users/taylorparsons/.local/bin/piper-tts-reader and restarting its LaunchAgent

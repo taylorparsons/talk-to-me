@@ -1,4 +1,7 @@
 use crate::models::{AudioBuffer, StreamingChunk, TextSpan, TimedSegment, VoiceInfo};
+use crate::playback_diagnostics::{
+    Diagnostics, FailureKind, PlaybackEvent, RunId, SynthesisOutcome,
+};
 use crate::text_tracker::{sentence_suffix, split_sentences};
 use anyhow::{bail, Context, Result};
 use rodio::{Decoder, Source};
@@ -72,9 +75,19 @@ pub fn synthesize_streaming(
     text: &str,
     voice: &VoiceInfo,
     length_scale: f32,
+    run_id: RunId,
+    diagnostics: Diagnostics,
     chunk_tx: Sender<StreamingChunk>,
 ) -> Result<()> {
-    synthesize_streaming_from(text, voice, length_scale, None, chunk_tx)
+    synthesize_streaming_from(
+        text,
+        voice,
+        length_scale,
+        None,
+        run_id,
+        diagnostics,
+        chunk_tx,
+    )
 }
 
 /// Synthesize either the complete document or an exact sentence suffix.
@@ -87,6 +100,8 @@ pub fn synthesize_streaming_from(
     voice: &VoiceInfo,
     length_scale: f32,
     start_span: Option<TextSpan>,
+    run_id: RunId,
+    diagnostics: Diagnostics,
     chunk_tx: Sender<StreamingChunk>,
 ) -> Result<()> {
     // Validate input
@@ -125,7 +140,16 @@ pub fn synthesize_streaming_from(
         return Ok(());
     }
 
-    synthesize_single_process(&piper_path, text, voice, length_scale, &spans, &chunk_tx)
+    synthesize_single_process(
+        &piper_path,
+        text,
+        voice,
+        length_scale,
+        &spans,
+        run_id,
+        &diagnostics,
+        &chunk_tx,
+    )
 }
 
 fn playback_spans(text: &str, start_span: Option<&TextSpan>) -> Option<Vec<TextSpan>> {
@@ -142,15 +166,38 @@ fn synthesize_single_process(
     voice: &VoiceInfo,
     length_scale: f32,
     spans: &[TextSpan],
+    run_id: RunId,
+    diagnostics: &Diagnostics,
     chunk_tx: &Sender<StreamingChunk>,
 ) -> Result<()> {
-    let output_dir = tempfile::Builder::new()
+    let output_dir = match tempfile::Builder::new()
         .prefix("piper-tts-reader-")
         .tempdir()
-        .context("Failed to create Piper output directory")?;
+        .context("Failed to create Piper output directory")
+    {
+        Ok(output_dir) => output_dir,
+        Err(error) => {
+            diagnostics.record(&PlaybackEvent::PiperFailed {
+                run_id,
+                kind: FailureKind::StartFailed,
+                produced_segments: 0,
+                expected_segments: spans.len(),
+                status_code: None,
+            });
+            diagnostics.record(&PlaybackEvent::SynthesisFinished {
+                run_id,
+                produced_segments: 0,
+                expected_segments: spans.len(),
+                outcome: SynthesisOutcome::Failed,
+            });
+            let _ = chunk_tx.send(StreamingChunk::Error(error.to_string()));
+            let _ = chunk_tx.send(StreamingChunk::Done);
+            return Ok(());
+        }
+    };
 
     // Piper writes and closes one WAV per input line while keeping the model loaded.
-    let mut child = Command::new(piper_path)
+    let mut child = match Command::new(piper_path)
         .arg("--model")
         .arg(voice.model_path.to_str().unwrap_or(""))
         .arg("--config")
@@ -163,7 +210,34 @@ fn synthesize_single_process(
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
         .spawn()
-        .context("Failed to spawn Piper CLI process")?;
+        .context("Failed to spawn Piper CLI process")
+    {
+        Ok(child) => child,
+        Err(error) => {
+            diagnostics.record(&PlaybackEvent::PiperFailed {
+                run_id,
+                kind: FailureKind::StartFailed,
+                produced_segments: 0,
+                expected_segments: spans.len(),
+                status_code: None,
+            });
+            diagnostics.record(&PlaybackEvent::SynthesisFinished {
+                run_id,
+                produced_segments: 0,
+                expected_segments: spans.len(),
+                outcome: SynthesisOutcome::Failed,
+            });
+            let _ = chunk_tx.send(StreamingChunk::Error(error.to_string()));
+            let _ = chunk_tx.send(StreamingChunk::Done);
+            return Ok(());
+        }
+    };
+
+    diagnostics.record(&PlaybackEvent::PiperStarted {
+        run_id,
+        process_id: child.id(),
+        expected_segments: spans.len(),
+    });
 
     // Write all sentence text to stdin in a separate thread (to avoid deadlock with stdout reading)
     let stdin = child.stdin.take().unwrap();
@@ -231,7 +305,20 @@ fn synthesize_single_process(
                     Ok(chunk) => chunk,
                     Err(error) => {
                         let _ = child.kill();
-                        let _ = chunk_tx.send(StreamingChunk::Error(error.to_string()));
+                        diagnostics.record(&PlaybackEvent::PiperFailed {
+                            run_id,
+                            kind: error.kind,
+                            produced_segments: current_sentence_idx,
+                            expected_segments: spans.len(),
+                            status_code: None,
+                        });
+                        diagnostics.record(&PlaybackEvent::SynthesisFinished {
+                            run_id,
+                            produced_segments: current_sentence_idx,
+                            expected_segments: spans.len(),
+                            outcome: SynthesisOutcome::Failed,
+                        });
+                        let _ = chunk_tx.send(StreamingChunk::Error(error.message));
                         let _ = chunk_tx.send(StreamingChunk::Done);
                         let _ = stdin_thread.join();
                         let _ = stderr_thread.join();
@@ -239,6 +326,7 @@ fn synthesize_single_process(
                         return Ok(());
                     }
                 };
+                let wav_bytes = audio.data.len();
                 let segment = TimedSegment {
                     text: text[span.start..span.end].to_string(),
                     span: span.clone(),
@@ -247,6 +335,17 @@ fn synthesize_single_process(
                 };
                 cumulative_duration += chunk_duration;
                 current_sentence_idx += 1;
+
+                diagnostics.record(&PlaybackEvent::SegmentReady {
+                    run_id,
+                    segment_index: current_sentence_idx,
+                    expected_segments: spans.len(),
+                    span_start: span.start,
+                    span_end: span.end,
+                    wav_bytes,
+                    duration_ms: chunk_duration.as_millis(),
+                    cumulative_ms: cumulative_duration.as_millis(),
+                });
 
                 if chunk_tx
                     .send(StreamingChunk::SentenceReady { audio, segment })
@@ -275,6 +374,19 @@ fn synthesize_single_process(
     let exit_status = child.wait();
 
     if timed_out {
+        diagnostics.record(&PlaybackEvent::PiperFailed {
+            run_id,
+            kind: FailureKind::Timeout,
+            produced_segments: current_sentence_idx,
+            expected_segments: spans.len(),
+            status_code: None,
+        });
+        diagnostics.record(&PlaybackEvent::SynthesisFinished {
+            run_id,
+            produced_segments: current_sentence_idx,
+            expected_segments: spans.len(),
+            outcome: SynthesisOutcome::Failed,
+        });
         let _ = chunk_tx.send(StreamingChunk::Error(format!(
             "No completed audio received for {} seconds — Piper may be stuck loading the model. \
              Try a smaller/faster voice model.",
@@ -284,30 +396,61 @@ fn synthesize_single_process(
         return Ok(());
     }
 
-    match exit_status {
+    let outcome = match exit_status {
         Ok(status) if !status.success() => {
+            diagnostics.record(&PlaybackEvent::PiperFailed {
+                run_id,
+                kind: FailureKind::NonzeroExit,
+                produced_segments: current_sentence_idx,
+                expected_segments: spans.len(),
+                status_code: status.code(),
+            });
             let message = if stderr_text.is_empty() {
                 "Piper exited with an error before completing audio".to_string()
             } else {
                 format!("Piper exited with an error: {}", stderr_text)
             };
             let _ = chunk_tx.send(StreamingChunk::Error(message));
+            SynthesisOutcome::Failed
         }
         Err(error) => {
+            diagnostics.record(&PlaybackEvent::PiperFailed {
+                run_id,
+                kind: FailureKind::WaitFailed,
+                produced_segments: current_sentence_idx,
+                expected_segments: spans.len(),
+                status_code: None,
+            });
             let _ = chunk_tx.send(StreamingChunk::Error(format!(
                 "Failed to collect Piper process: {}",
                 error
             )));
+            SynthesisOutcome::Failed
         }
         Ok(_) if current_sentence_idx != spans.len() => {
+            diagnostics.record(&PlaybackEvent::PiperFailed {
+                run_id,
+                kind: FailureKind::PartialOutput,
+                produced_segments: current_sentence_idx,
+                expected_segments: spans.len(),
+                status_code: None,
+            });
             let _ = chunk_tx.send(StreamingChunk::Error(format!(
                 "Piper produced audio for {} of {} text segments",
                 current_sentence_idx,
                 spans.len()
             )));
+            SynthesisOutcome::Failed
         }
-        Ok(_) => {}
-    }
+        Ok(_) => SynthesisOutcome::Success,
+    };
+
+    diagnostics.record(&PlaybackEvent::SynthesisFinished {
+        run_id,
+        produced_segments: current_sentence_idx,
+        expected_segments: spans.len(),
+        outcome,
+    });
 
     let _ = chunk_tx.send(StreamingChunk::Done);
     Ok(())
@@ -318,14 +461,32 @@ fn written_wav_path(line: &str) -> Option<PathBuf> {
         .map(|(_, path)| PathBuf::from(path.trim()))
 }
 
-fn read_wav_chunk(path: &Path) -> Result<(AudioBuffer, Duration)> {
-    let data = fs::read(path)
-        .with_context(|| format!("Failed to read Piper WAV output {}", path.display()))?;
-    let decoder = Decoder::new(Cursor::new(data.clone()))
-        .with_context(|| format!("Failed to decode Piper WAV output {}", path.display()))?;
-    let duration = decoder
-        .total_duration()
-        .with_context(|| format!("Piper WAV output has no duration: {}", path.display()))?;
+struct WavChunkError {
+    kind: FailureKind,
+    message: String,
+}
+
+fn read_wav_chunk(path: &Path) -> std::result::Result<(AudioBuffer, Duration), WavChunkError> {
+    let data = fs::read(path).map_err(|error| WavChunkError {
+        kind: FailureKind::WavRead,
+        message: format!(
+            "Failed to read Piper WAV output {}: {}",
+            path.display(),
+            error
+        ),
+    })?;
+    let decoder = Decoder::new(Cursor::new(data.clone())).map_err(|error| WavChunkError {
+        kind: FailureKind::WavDecode,
+        message: format!(
+            "Failed to decode Piper WAV output {}: {}",
+            path.display(),
+            error
+        ),
+    })?;
+    let duration = decoder.total_duration().ok_or_else(|| WavChunkError {
+        kind: FailureKind::WavDuration,
+        message: format!("Piper WAV output has no duration: {}", path.display()),
+    })?;
     let sample_rate = decoder.sample_rate();
     let channels = decoder.channels();
 
@@ -428,8 +589,28 @@ pub fn wait_with_timeout(
 mod tests {
     use super::*;
     use crate::models::Quality;
+    use crate::playback_diagnostics::{
+        DiagnosticSink, Diagnostics, FailureKind, PlaybackEvent, RunId, SynthesisOutcome,
+    };
     use std::fs;
     use std::os::unix::fs::PermissionsExt;
+    use std::sync::{Arc, Mutex};
+
+    #[derive(Default)]
+    struct RecordingSink {
+        events: Mutex<Vec<PlaybackEvent>>,
+    }
+
+    impl DiagnosticSink for RecordingSink {
+        fn record(&self, event: &PlaybackEvent) {
+            self.events.lock().unwrap().push(event.clone());
+        }
+    }
+
+    fn recording_diagnostics() -> (Diagnostics, Arc<RecordingSink>) {
+        let sink = Arc::new(RecordingSink::default());
+        (Diagnostics::new(sink.clone()), sink)
+    }
 
     #[test]
     fn selected_playback_spans_begin_at_the_requested_sentence() {
@@ -485,7 +666,18 @@ mod tests {
         };
         let (tx, rx) = mpsc::channel();
 
-        synthesize_single_process(&fake_piper, text, &voice, 1.0, &selected_spans, &tx).unwrap();
+        let (diagnostics, _sink) = recording_diagnostics();
+        synthesize_single_process(
+            &fake_piper,
+            text,
+            &voice,
+            1.0,
+            &selected_spans,
+            RunId(40),
+            &diagnostics,
+            &tx,
+        )
+        .unwrap();
 
         let segments: Vec<TimedSegment> = rx
             .try_iter()
@@ -561,7 +753,18 @@ mod tests {
         };
         let (tx, rx) = mpsc::channel();
 
-        synthesize_single_process(&fake_piper, text, &voice, 1.0, &spans, &tx).unwrap();
+        let (diagnostics, sink) = recording_diagnostics();
+        synthesize_single_process(
+            &fake_piper,
+            text,
+            &voice,
+            1.0,
+            &spans,
+            RunId(41),
+            &diagnostics,
+            &tx,
+        )
+        .unwrap();
 
         let durations: Vec<Duration> = rx
             .try_iter()
@@ -576,5 +779,150 @@ mod tests {
             durations,
             vec![Duration::from_secs(1), Duration::from_secs(3)]
         );
+        let events = sink.events.lock().unwrap();
+        assert!(matches!(
+            events.first(),
+            Some(PlaybackEvent::PiperStarted {
+                run_id: RunId(41),
+                expected_segments: 2,
+                ..
+            })
+        ));
+        assert_eq!(
+            events
+                .iter()
+                .filter(|event| matches!(event, PlaybackEvent::SegmentReady { .. }))
+                .count(),
+            2
+        );
+        assert!(matches!(
+            events.last(),
+            Some(PlaybackEvent::SynthesisFinished {
+                run_id: RunId(41),
+                produced_segments: 2,
+                expected_segments: 2,
+                outcome: SynthesisOutcome::Success,
+            })
+        ));
+        assert!(!format!("{events:?}").contains(text));
+    }
+
+    #[test]
+    fn partial_piper_output_is_categorized_without_logging_input_text() {
+        let temp = tempfile::tempdir().unwrap();
+        let wav_path = temp.path().join("sentence.wav");
+        fs::write(&wav_path, build_wav(&vec![0_u8; 44_100], 22_050, 1, 16)).unwrap();
+        let fake_piper = temp.path().join("fake-piper");
+        let script = format!(
+            "#!/bin/sh\n\
+             output_dir=''\n\
+             while [ \"$#\" -gt 0 ]; do\n\
+               case \"$1\" in\n\
+                 --output-dir) output_dir=\"$2\"; shift 2 ;;\n\
+                 *) shift ;;\n\
+               esac\n\
+             done\n\
+             while IFS= read -r line; do :; done\n\
+             /bin/cp '{}' \"$output_dir/100.wav\"\n\
+             echo \"INFO:__main__:Wrote $output_dir/100.wav\" >&2\n",
+            wav_path.display(),
+        );
+        fs::write(&fake_piper, script).unwrap();
+        let mut permissions = fs::metadata(&fake_piper).unwrap().permissions();
+        permissions.set_mode(0o755);
+        fs::set_permissions(&fake_piper, permissions).unwrap();
+
+        let text = "private first sentence. private second sentence.";
+        let spans = split_sentences(text);
+        let voice = VoiceInfo {
+            name: "test".to_string(),
+            language: "en".to_string(),
+            quality: Quality::Medium,
+            model_path: temp.path().join("fake.onnx"),
+            config_path: temp.path().join("fake.onnx.json"),
+        };
+        let (tx, _rx) = mpsc::channel();
+        let (diagnostics, sink) = recording_diagnostics();
+
+        synthesize_single_process(
+            &fake_piper,
+            text,
+            &voice,
+            1.0,
+            &spans,
+            RunId(42),
+            &diagnostics,
+            &tx,
+        )
+        .unwrap();
+
+        let events = sink.events.lock().unwrap();
+        assert!(events.iter().any(|event| matches!(
+            event,
+            PlaybackEvent::PiperFailed {
+                kind: FailureKind::PartialOutput,
+                produced_segments: 1,
+                expected_segments: 2,
+                ..
+            }
+        )));
+        assert!(matches!(
+            events.last(),
+            Some(PlaybackEvent::SynthesisFinished {
+                outcome: SynthesisOutcome::Failed,
+                ..
+            })
+        ));
+        assert!(!format!("{events:?}").contains("private"));
+    }
+
+    #[test]
+    fn piper_start_failure_is_categorized_and_closes_the_stream() {
+        let temp = tempfile::tempdir().unwrap();
+        let text = "private sentence.";
+        let spans = split_sentences(text);
+        let voice = VoiceInfo {
+            name: "test".to_string(),
+            language: "en".to_string(),
+            quality: Quality::Medium,
+            model_path: temp.path().join("fake.onnx"),
+            config_path: temp.path().join("fake.onnx.json"),
+        };
+        let (tx, rx) = mpsc::channel();
+        let (diagnostics, sink) = recording_diagnostics();
+
+        synthesize_single_process(
+            &temp.path().join("missing-piper"),
+            text,
+            &voice,
+            1.0,
+            &spans,
+            RunId(43),
+            &diagnostics,
+            &tx,
+        )
+        .unwrap();
+
+        let events = sink.events.lock().unwrap();
+        assert!(matches!(
+            events.first(),
+            Some(PlaybackEvent::PiperFailed {
+                kind: FailureKind::StartFailed,
+                produced_segments: 0,
+                expected_segments: 1,
+                ..
+            })
+        ));
+        assert!(matches!(
+            events.last(),
+            Some(PlaybackEvent::SynthesisFinished {
+                outcome: SynthesisOutcome::Failed,
+                ..
+            })
+        ));
+        let chunks = rx.try_iter().collect::<Vec<_>>();
+        assert!(matches!(chunks.first(), Some(StreamingChunk::Error(_))));
+        assert!(matches!(chunks.last(), Some(StreamingChunk::Done)));
+        assert!(!format!("{events:?}").contains("private"));
     }
 }

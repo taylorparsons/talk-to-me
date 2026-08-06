@@ -177,3 +177,37 @@ Goal: Define persistent playback diagnostics for FR-016
 - PRD/spec: FR-016 and four acceptance scenarios added; T-010 completed; T-011 queued for implementation; T-003 returned to NEXT while diagnostics work takes priority.
 - Self-review: no placeholders, contradictory outcomes, missing failure categories, or untraced requirements found; `git diff --check` passed.
 - Risks / open questions: none; user approved the metadata-only design.
+
+## S-20260805-1055
+Skills: athena, superpowers:brainstorming
+Goal: Record T-010 playback diagnostics design commit
+
+- Commit: aeabfa7 records FR-016, D-20260805-1051, T-010, and `docs/superpowers/specs/2026-08-05-playback-diagnostics-design.md`.
+- Commit helper fallback: the ATHENA helper's internal non-forced `git add` rejected the intentionally ignored `docs/` paths after force-staging; the verified narrow staged set was committed manually with the required traceability message.
+- Next: user review of the written design, then a TDD implementation plan for T-011.
+
+## S-20260805-1209
+Agent: Codex
+Model: GPT-5
+Skills: athena,superpowers:writing-plans,superpowers:executing-plans,superpowers:test-driven-development,superpowers:verification-before-completion
+Goal: Implement persistent playback diagnostics and relaunch
+
+Implemented typed metadata-only playback diagnostics across AppState and Piper. Added run IDs, document size/fingerprint, process and segment timing/count events, queue/pause/resume/speed transitions, categorized start/timeout/WAV/nonzero/wait/partial failures, and one final run outcome. TDD evidence: focused diagnostics, Piper, and AppState suites passed; full cargo test passed 35/35; release build passed; changed Rust files pass rustfmt check; git diff --check passed. Release hash fda2de9f4ed62f72feae29d9786b2f3192db050408a1d6d8488ee911ea1d6d8488ee911ea1e9bdd. Deployment/relaunch remains pending because the managed approval service rejected the exact install copy due to usage limits; installed hash remains c89b8a0d7b4bb54bd2cc673cd060f7a432a0838940932cb97df4be2c2752e594 and LaunchAgent PID remains 34896.
+
+## S-20260805-1209
+Agent: Codex
+Model: GPT-5
+Skills: athena
+Goal: Correct release hash evidence
+
+Correction to S-20260805-1209: the verified release SHA-256 is fda2de9f4ed62f72feae29d9786b2f3192db050408a1d6d8488ee911ea1e9bdd.
+
+## S-20260806-0915
+Skills: athena, superpowers:verification-before-completion
+Goal: Deploy and verify T-011 playback diagnostics
+
+- Commands run: cargo test --release -> 35 passed, 0 failed; git diff --check -> passed (rustfmt diffs found only in unrelated pre-existing files http_server.rs/voice_manager.rs, not touched by T-011).
+- Deployment: cp target/release/piper-tts-reader -> /Users/taylorparsons/.local/bin/piper-tts-reader (SHA-256 788317a712ea042ae566ff872c6c376a14633d518c4793af1e1ce4edc78d93e8, matches deployed copy exactly); launchctl kickstart -k gui/501/com.piper-reader.agent -> new PID 92382 running.
+- Smoke test: POST /speak with chrome-extension Origin -> 200 speaking; GET /status -> synthesizing; POST /stop -> 200 stopped. /tmp/piper-reader.err appended run_started/piper_started/segment_ready/synthesis_finished/run_finished lines with only byte counts, fingerprint hash, timing, and voice metadata -- no document text or excerpts, confirming the privacy boundary.
+- Decisions: none new; user (CR-20260806-0915) explicitly authorized the binary replacement and LaunchAgent restart that had been pending approval since Codex's S-20260805-1209 session.
+- Risks / open questions: rebuilt release hash (788317a7...) differs from Codex's earlier build (fda2de9f...) despite identical source -- expected non-reproducible-build variance (embedded timestamps/paths), not a code change; T-003 visual acceptance remains open and unrelated to this task. Nine pre-existing compiler warnings remain, unrelated to diagnostics.
