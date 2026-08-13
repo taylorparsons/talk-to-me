@@ -4,7 +4,13 @@
 
 - T-003: Build, run regression tests, and visually verify the reader-focused playback layout. (Implements: FR-009, FR-010, FR-011, FR-012, FR-013, FR-014, FR-015) (Skills: athena, superpowers:verification-before-completion)
 
+## IN PROGRESS
+
+- T-014: Make Piper synthesis paragraph-aware without changing reader spans, then deploy the verified release. (Implements: FR-018) (Skills: athena, superpowers:test-driven-development, superpowers:verification-before-completion)
+
 ## DONE
+
+- 2026-08-13: T-013: Installed the verified T-012 release, explicitly ad-hoc signed the user-local binary after launchd rejected the linker-only signature, restarted the LaunchAgent, and verified a running PID plus appended `app_started` log event. (Implements: FR-017) (Skills: athena, superpowers:verification-before-completion)
 
 - 2026-08-13: T-012: Retained post-start synthesis failures until queued audio drains, then surface the terminal error with only Piper exit code and produced/expected segment counts; raw Piper stderr is no longer collected for UI output. (Implements: FR-017) (Skills: athena, superpowers:test-driven-development, superpowers:verification-before-completion)
 

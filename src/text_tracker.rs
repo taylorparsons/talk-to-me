@@ -1,7 +1,7 @@
 use crate::models::{TextSpan, TimedSegment};
 use std::time::Duration;
 
-/// Split text into sentences at punctuation boundaries (. ! ? \n).
+/// Split text into sentences at punctuation boundaries (. ! ?).
 /// The delimiter is included in the preceding sentence.
 /// Empty segments from consecutive delimiters or leading/trailing whitespace are excluded.
 /// Returns byte-offset spans for each sentence in the original text.
@@ -18,7 +18,7 @@ pub fn split_sentences(text: &str) -> Vec<TextSpan> {
 
     while i < bytes.len() {
         let ch = bytes[i];
-        let is_delimiter = ch == b'.' || ch == b'!' || ch == b'?' || ch == b'\n';
+        let is_delimiter = ch == b'.' || ch == b'!' || ch == b'?';
 
         if segment_start.is_none() {
             // Look for start of a non-empty segment
@@ -228,6 +228,19 @@ mod tests {
         let text = "Intro. Café starts. Last.";
 
         assert_eq!(sentence_suffix(text, &TextSpan { start: 7, end: 20 }), None);
+    }
+
+    #[test]
+    fn paragraph_breaks_do_not_create_synthesis_spans() {
+        let text = "First line\n\ncontinues here. Next sentence.";
+
+        assert_eq!(
+            split_sentences(text),
+            vec![
+                TextSpan { start: 0, end: 27 },
+                TextSpan { start: 27, end: 42 },
+            ]
+        );
     }
 
     #[test]

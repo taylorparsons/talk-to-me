@@ -240,7 +240,7 @@ fn synthesize_single_process(
     let stdin = child.stdin.take().unwrap();
     let sentences_for_stdin: Vec<String> = spans
         .iter()
-        .map(|span| text[span.start..span.end].trim().to_string())
+        .map(|span| piper_input_text(&text[span.start..span.end]))
         .filter(|s| !s.is_empty())
         .collect();
 
@@ -446,6 +446,10 @@ fn synthesize_single_process(
     Ok(())
 }
 
+fn piper_input_text(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 fn written_wav_path(line: &str) -> Option<PathBuf> {
     line.split_once("Wrote ")
         .map(|(_, path)| PathBuf::from(path.trim()))
@@ -600,6 +604,14 @@ mod tests {
     fn recording_diagnostics() -> (Diagnostics, Arc<RecordingSink>) {
         let sink = Arc::new(RecordingSink::default());
         (Diagnostics::new(sink.clone()), sink)
+    }
+
+    #[test]
+    fn piper_input_text_collapses_paragraph_whitespace() {
+        assert_eq!(
+            piper_input_text("First line\n\ncontinues here."),
+            "First line continues here."
+        );
     }
 
     #[test]
