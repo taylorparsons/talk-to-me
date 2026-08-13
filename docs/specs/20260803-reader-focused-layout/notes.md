@@ -289,3 +289,11 @@ Goal: Persist bounded local Piper failure context for later diagnosis
 - Decision: D-20260813-1323.
 - Behavior: on a Piper synthesis failure, ~/.local/share/piper-reader/diagnostics/piper-failures.jsonl receives one owner-only JSONL bundle with a three-segment text window and bounded trailing Piper stderr. Normal stderr diagnostics remain metadata-only and successful reads write no bundle.
 - Deployment: pending; no installed binary or LaunchAgent change yet.
+
+## S-20260813-1328
+Skills: athena,superpowers:systematic-debugging,superpowers:test-driven-development,superpowers:verification-before-completion
+Goal: Persist bounded local Piper failure context for later diagnosis
+
+- Commit: 68eccf4 T-016: add local Piper failure forensics.
+- Deployment: copied target/release/piper-tts-reader to /Users/taylorparsons/.local/bin/piper-tts-reader, explicitly ad-hoc signed it, and bootstrapped gui/501/com.piper-reader.agent.
+- Live verification: codesign verification succeeded; LaunchAgent PID 68477 was running after startup. The failure bundle path is intentionally absent until a Piper failure occurs.
