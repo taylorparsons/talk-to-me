@@ -12,9 +12,6 @@ use std::process::{Command, Stdio};
 use std::sync::mpsc::{self, Sender};
 use std::time::Duration;
 
-/// Maximum stderr output to include in error messages.
-const MAX_STDERR_LEN: usize = 2048;
-
 /// Activity timeout in seconds — if no data arrives from Piper for this long, assume it's stuck.
 /// This is generous to cover the initial model load time.
 const ACTIVITY_TIMEOUT_SECS: u64 = 60;
@@ -280,20 +277,10 @@ fn synthesize_single_process(
     let mut current_sentence_idx: usize = 0;
     let mut cumulative_duration = Duration::ZERO;
     let mut timed_out = false;
-    let mut stderr_text = String::new();
-
     // Each completion log maps in order to the input line Piper just synthesized.
     loop {
         match log_rx.recv_timeout(activity_timeout) {
             Ok(line) => {
-                if stderr_text.len() < MAX_STDERR_LEN {
-                    if !stderr_text.is_empty() {
-                        stderr_text.push('\n');
-                    }
-                    let remaining = MAX_STDERR_LEN.saturating_sub(stderr_text.len());
-                    stderr_text.extend(line.chars().take(remaining));
-                }
-
                 let Some(wav_path) = written_wav_path(&line) else {
                     continue;
                 };
@@ -405,11 +392,14 @@ fn synthesize_single_process(
                 expected_segments: spans.len(),
                 status_code: status.code(),
             });
-            let message = if stderr_text.is_empty() {
-                "Piper exited with an error before completing audio".to_string()
-            } else {
-                format!("Piper exited with an error: {}", stderr_text)
-            };
+            let message = format!(
+                "Piper exited with code {} after {} of {} segments.",
+                status
+                    .code()
+                    .map_or_else(|| "an unknown status".to_string(), |code| code.to_string()),
+                current_sentence_idx,
+                spans.len()
+            );
             let _ = chunk_tx.send(StreamingChunk::Error(message));
             SynthesisOutcome::Failed
         }
@@ -874,6 +864,52 @@ mod tests {
             })
         ));
         assert!(!format!("{events:?}").contains("private"));
+    }
+
+    #[test]
+    fn nonzero_piper_exit_returns_a_metadata_only_error() {
+        let temp = tempfile::tempdir().unwrap();
+        let fake_piper = temp.path().join("fake-piper");
+        fs::write(
+            &fake_piper,
+            "#!/bin/sh\necho 'raw Piper stderr must not reach the UI' >&2\nexit 1\n",
+        )
+        .unwrap();
+        let mut permissions = fs::metadata(&fake_piper).unwrap().permissions();
+        permissions.set_mode(0o755);
+        fs::set_permissions(&fake_piper, permissions).unwrap();
+
+        let text = "private sentence one. private sentence two.";
+        let spans = split_sentences(text);
+        let voice = VoiceInfo {
+            name: "test".to_string(),
+            language: "en".to_string(),
+            quality: Quality::Medium,
+            model_path: temp.path().join("fake.onnx"),
+            config_path: temp.path().join("fake.onnx.json"),
+        };
+        let (tx, rx) = mpsc::channel();
+        let (diagnostics, _sink) = recording_diagnostics();
+
+        synthesize_single_process(
+            &fake_piper,
+            text,
+            &voice,
+            1.0,
+            &spans,
+            RunId(43),
+            &diagnostics,
+            &tx,
+        )
+        .unwrap();
+
+        let chunks = rx.try_iter().collect::<Vec<_>>();
+        assert!(matches!(
+            chunks.first(),
+            Some(StreamingChunk::Error(message))
+                if message == "Piper exited with code 1 after 0 of 2 segments."
+        ));
+        assert!(matches!(chunks.last(), Some(StreamingChunk::Done)));
     }
 
     #[test]

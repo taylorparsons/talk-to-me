@@ -6,6 +6,8 @@
 
 ## DONE
 
+- 2026-08-13: T-012: Retained post-start synthesis failures until queued audio drains, then surface the terminal error with only Piper exit code and produced/expected segment counts; raw Piper stderr is no longer collected for UI output. (Implements: FR-017) (Skills: athena, superpowers:test-driven-development, superpowers:verification-before-completion)
+
 - 2026-08-06: T-011: Implemented metadata-only playback lifecycle diagnostics (Codex), then deployed the release binary, restarted the LaunchAgent, and verified an appended smoke-test trace (run_started -> piper_started -> segment_ready -> synthesis_finished -> run_finished) with no document text logged. (Implements: FR-016) (Skills: athena, superpowers:writing-plans, superpowers:executing-plans, superpowers:test-driven-development, superpowers:verification-before-completion)
 
 - 2026-08-05: T-010: Defined metadata-only persistent playback diagnostics, privacy boundaries, lifecycle event taxonomy, failure categories, and deployed-log acceptance. (Implements: FR-016) (Skills: athena, superpowers:brainstorming)

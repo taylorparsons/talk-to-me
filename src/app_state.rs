@@ -39,6 +39,8 @@ pub struct AppState {
     chunk_rx: Option<Receiver<StreamingChunk>>,
     /// Whether synthesis has sent the Done message.
     synthesis_done: bool,
+    /// Synthesis failure received after audio began; surfaced once queued audio drains.
+    post_start_synthesis_error: Option<String>,
     /// Piper length scale used to synthesize the current playback run.
     playback_length_scale: f32,
     diagnostics: Diagnostics,
@@ -67,6 +69,7 @@ impl AppState {
             text_tracker: TextPositionTracker::new(),
             chunk_rx: None,
             synthesis_done: false,
+            post_start_synthesis_error: None,
             playback_length_scale: initial_length_scale,
             diagnostics,
             active_run: None,
@@ -164,6 +167,7 @@ impl AppState {
         };
         self.speed_control.set_adjustable(false);
         self.synthesis_done = false;
+        self.post_start_synthesis_error = None;
 
         // Pass Arc clone to thread instead of String clone
         let text = Arc::clone(&self.text_snapshot);
@@ -213,6 +217,7 @@ impl AppState {
         self.speed_control.set_adjustable(true);
         self.chunk_rx = None;
         self.synthesis_done = false;
+        self.post_start_synthesis_error = None;
     }
 
     fn finish_active_run(&mut self, reason: FinishReason) {
@@ -282,6 +287,7 @@ impl AppState {
         if matches!(self.status, AppStatus::Error { .. }) {
             self.status = AppStatus::Idle;
             self.speed_control.set_adjustable(true);
+            self.post_start_synthesis_error = None;
         }
     }
 
@@ -304,7 +310,10 @@ impl AppState {
                     // All audio played and synthesis complete — done
                     self.text_tracker.reset();
                     self.current_highlight = None;
-                    self.status = AppStatus::Idle;
+                    self.status = match self.post_start_synthesis_error.take() {
+                        Some(message) => AppStatus::Error { message },
+                        None => AppStatus::Idle,
+                    };
                     self.speed_control.set_adjustable(true);
                     self.chunk_rx = None;
                     self.finish_active_run(FinishReason::Completed);
@@ -424,7 +433,8 @@ impl AppState {
                         self.finish_active_run(FinishReason::SynthesisFailed);
                         return;
                     }
-                    // If already playing, continue — audio already queued keeps playing
+                    // If already playing, finish queued audio before displaying the failure.
+                    self.post_start_synthesis_error = Some(e);
                 }
             }
         }
@@ -525,13 +535,13 @@ mod tests {
     }
 
     #[test]
-    fn post_start_synthesis_error_is_retained_until_queued_audio_drains() {
+    fn post_start_synthesis_error_is_shown_after_queued_audio_drains() {
         let (mut state, sink) = state_with_recording_sink();
         state.status = AppStatus::Playing;
         state.active_run = Some(RunDiagnostics::new(RunId(12), 3));
         let (tx, rx) = mpsc::channel();
         tx.send(StreamingChunk::Error(
-            "private sample that must never be logged".to_string(),
+            "Piper exited with code 1 after 0 of 3 segments.".to_string(),
         ))
         .unwrap();
         tx.send(StreamingChunk::Done).unwrap();
@@ -540,7 +550,12 @@ mod tests {
 
         state.update();
 
-        assert_eq!(state.status, AppStatus::Idle);
+        assert_eq!(
+            state.status,
+            AppStatus::Error {
+                message: "Piper exited with code 1 after 0 of 3 segments.".to_string(),
+            }
+        );
         assert_eq!(finished_reasons(&sink), vec![FinishReason::SynthesisFailed]);
         let formatted_events = sink
             .events
@@ -550,7 +565,7 @@ mod tests {
             .map(|event| format!("{event:?}"))
             .collect::<Vec<_>>()
             .join("\n");
-        assert!(!formatted_events.contains("private sample"));
+        assert!(!formatted_events.contains("Piper exited with code 1"));
     }
 
     #[test]

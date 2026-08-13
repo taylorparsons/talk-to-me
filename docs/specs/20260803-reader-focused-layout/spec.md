@@ -16,6 +16,7 @@ Make reading the dominant playback experience while keeping interruption and set
 - FR-014: During long-text playback, the highlighted read-along span must remain aligned with the words currently heard during normal playback, including after paragraph boundaries, pause/resume, and non-default playback speeds. (Sources: CR-20260804-0917; CR-20260804-0918; CR-20260804-0919; CR-20260804-0951; D-20260804-0922)
 - FR-015: During an active or paused read, the user must be able to select a sentence in the read-along panel and confirm restarting from its beginning. The confirmation must not pause active audio; confirming restarts from that sentence with synchronized full-document highlighting, while declining, closing, or escaping preserves the current playback state. (Sources: CR-20260804-1014; CR-20260804-1056; CR-20260804-1058; D-20260804-1106)
 - FR-016: Every playback run must write persistent metadata-only diagnostics to the installed app's existing stderr log, including a run identifier, document size and non-plaintext fingerprint, expected and completed segment counts, Piper lifecycle and categorized failures, audio-queue transitions, and the final playback outcome. Diagnostics must never record document text or excerpts. (Sources: CR-20260805-1050; CR-20260805-1153; D-20260805-1051)
+- FR-017: If synthesis fails after audio has begun, the app must finish already queued audio and then visibly report a terminal, metadata-only failure containing the failure category, any Piper exit code, and produced/expected segment counts. It must not display document text, excerpts, or raw Piper stderr. (Sources: CR-20260813-1101; D-20260813-1101)
 
 ## Acceptance scenarios
 
@@ -37,6 +38,7 @@ Make reading the dominant playback experience while keeping interruption and set
 - A Piper timeout, process failure, partial-segment result, WAV read/decode failure, or audio-queue failure writes a categorized failure and a final outcome for the same run even when audio had already begun. (Verifies: FR-016)
 - Diagnostic events contain document byte/character counts, a non-plaintext fingerprint, offsets, counts, timings, and status metadata but never contain the document text or an excerpt from it. (Verifies: FR-016)
 - Relaunching the installed LaunchAgent app preserves prior diagnostics and appends new events to the configured stderr log. (Verifies: FR-016)
+- When Piper exits nonzero after at least one audio segment has been queued, the app continues that queued audio and then shows an error stating the Piper exit code and produced/expected segment counts without exposing document content or raw Piper stderr. (Verifies: FR-017)
 
 ## Boundaries
 
