@@ -295,3 +295,48 @@ build it
 
 ### Request (verbatim):
 pick up from codex and I explicitly approve replacing /Users/taylorparsons/.local/bin/piper-tts-reader and restarting its LaunchAgent
+
+## CR-20260810-1335
+
+### Metadata
+- **Date:** 2026-08-10 13:35
+- **Source:** chat
+
+### Request (verbatim):
+add md down file on how to manually add more voices from hg
+
+## CR-20260813-1101
+
+### Metadata
+- **Date:** 2026-08-13 11:01
+- **Source:** chat
+
+### Request (verbatim):
+yes apply the fix, I will kill the app now
+
+## CR-20260813-1109
+
+### Metadata
+- **Date:** 2026-08-13 11:09
+- **Source:** chat
+
+### Request (verbatim):
+install and restart it
+
+## CR-20260813-1125
+
+### Metadata
+- **Date:** 2026-08-13 11:25
+- **Source:** chat
+
+### Request (verbatim):
+implement the change and deploy
+
+## CR-20260813-1218
+
+### Metadata
+- **Date:** 2026-08-13 12:18
+- **Source:** chat
+
+### Request (verbatim):
+it works check it in, push to remote create a patch release note

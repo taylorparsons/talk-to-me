@@ -25,6 +25,7 @@
 - FR-016: Every playback run must write persistent metadata-only diagnostics to the installed app's existing stderr log, including a run identifier, document size and non-plaintext fingerprint, expected and completed segment counts, Piper lifecycle and categorized failures, audio-queue transitions, and the final playback outcome. Diagnostics must never record document text or excerpts. (Sources: CR-20260805-1050; CR-20260805-1153; D-20260805-1051)
 - FR-017: If synthesis fails after audio has begun, the app must finish already queued audio and then visibly report a terminal, metadata-only failure containing the failure category, any Piper exit code, and produced/expected segment counts. It must not display document text, excerpts, or raw Piper stderr. (Sources: CR-20260813-1101; D-20260813-1101)
 - FR-018: Paragraph and line breaks must remain visible in the reader but must not create Piper input boundaries. Synthesis must split only on terminal punctuation and normalize whitespace within each Piper input line, while retaining original UTF-8 spans for highlighting and sentence restart. (Sources: CR-20260813-1125; D-20260813-1125)
+- FR-019: The README must include a concise patch release note describing paragraph-safe synthesis and the visible post-start Piper failure feedback. (Sources: CR-20260813-1218)
 
 ## Release documentation
 

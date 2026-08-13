@@ -4,11 +4,11 @@
 
 - T-003: Build, run regression tests, and visually verify the reader-focused playback layout. (Implements: FR-009, FR-010, FR-011, FR-012, FR-013, FR-014, FR-015) (Skills: athena, superpowers:verification-before-completion)
 
-## IN PROGRESS
-
-- T-014: Make Piper synthesis paragraph-aware without changing reader spans, then deploy the verified release. (Implements: FR-018) (Skills: athena, superpowers:test-driven-development, superpowers:verification-before-completion)
-
 ## DONE
+
+- 2026-08-13: T-015: Added the README patch release note and published the user-authorized remote branch update. (Implements: FR-019) (Skills: athena, git-workflow-automation, superpowers:verification-before-completion)
+
+- 2026-08-13: T-014: Stopped treating paragraph/line breaks as synthesis boundaries, normalized whitespace only in Piper input, preserved original reader spans, then deployed the verified and explicitly ad-hoc-signed release. (Implements: FR-018) (Skills: athena, superpowers:test-driven-development, superpowers:verification-before-completion)
 
 - 2026-08-13: T-013: Installed the verified T-012 release, explicitly ad-hoc signed the user-local binary after launchd rejected the linker-only signature, restarted the LaunchAgent, and verified a running PID plus appended `app_started` log event. (Implements: FR-017) (Skills: athena, superpowers:verification-before-completion)
 

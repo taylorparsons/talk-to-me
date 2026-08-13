@@ -211,3 +211,65 @@ Goal: Deploy and verify T-011 playback diagnostics
 - Smoke test: POST /speak with chrome-extension Origin -> 200 speaking; GET /status -> synthesizing; POST /stop -> 200 stopped. /tmp/piper-reader.err appended run_started/piper_started/segment_ready/synthesis_finished/run_finished lines with only byte counts, fingerprint hash, timing, and voice metadata -- no document text or excerpts, confirming the privacy boundary.
 - Decisions: none new; user (CR-20260806-0915) explicitly authorized the binary replacement and LaunchAgent restart that had been pending approval since Codex's S-20260805-1209 session.
 - Risks / open questions: rebuilt release hash (788317a7...) differs from Codex's earlier build (fda2de9f...) despite identical source -- expected non-reproducible-build variance (embedded timestamps/paths), not a code change; T-003 visual acceptance remains open and unrelated to this task. Nine pre-existing compiler warnings remain, unrelated to diagnostics.
+
+## S-20260806-1101
+Skills: athena
+Goal: Record T-011 remote publication
+
+- Push result: dcb91b9..4cfd8cc  feat/arc-str-text-snapshot -> feat/arc-str-text-snapshot succeeded.
+- T-011 implementation/deployment commit: 4cfd8cc.
+- Remote: origin (https://github.com/taylorparsons/talk-to-me.git).
+- Pull request: not created; not requested.
+
+## S-20260813-1104
+Skills: athena,superpowers:test-driven-development,superpowers:verification-before-completion
+Goal: Surface post-start Piper synthesis failures after queued audio drains without exposing raw stderr
+
+- Commands run: cargo test post_start_synthesis_error_is_shown_after_queued_audio_drains -> RED (Idle instead of Error); cargo test nonzero_piper_exit_returns_a_metadata_only_error -> passed; cargo test -> 36 passed; cargo build --release -> succeeded; git diff --check -> passed.
+- Decisions: D-20260813-1101.
+- Behavior: queued audio completes before the GUI reports `Piper exited with code <code> after <produced> of <expected> segments.` Raw Piper stderr is not retained for UI output.
+- Risks / open questions: the release binary is built but not installed or relaunched; live verification requires separate user authorization.
+
+## S-20260813-1106
+Skills: athena,superpowers:test-driven-development,superpowers:verification-before-completion
+Goal: Surface post-start Piper synthesis failures after queued audio drains without exposing raw stderr
+
+- Commit: 95cc1f0 T-012: surface post-start Piper synthesis failures (Feature: 20260803-reader-focused-layout).
+- Commit scope: src/app_state.rs, src/tts_engine.rs, docs/PRD.md, and the active feature spec/tasks.
+- Deployment remains pending explicit authorization; the installed user-local binary was not replaced and the LaunchAgent was not restarted.
+
+## S-20260813-1112
+Skills: athena,superpowers:systematic-debugging,superpowers:verification-before-completion
+Goal: Deploy the T-012 post-start Piper failure feedback fix
+
+- Request: CR-20260813-1109 authorized installation and restart.
+- Deployment: copied target/release/piper-tts-reader to /Users/taylorparsons/.local/bin/piper-tts-reader; initial launchd restarts failed with OS_REASON_CODESIGNING.
+- Diagnosis: a full unload/bootstrap did not resolve the linker-signed binary rejection. `codesign --force --sign -` on the installed binary followed by bootstrap resolved it.
+- Verification: codesign --verify --verbose=4 -> valid; LaunchAgent state=running, PID 67191; new metadata-only `app_started` event appended to /tmp/piper-reader.err; localhost:7845 answered HTTP 403 without an extension origin, proving the HTTP server is listening.
+- Follow-up: user should run the original failing document to confirm the GUI displays the terminal Piper segment-count error after the queued audio drains.
+
+## S-20260813-1128
+Skills: athena,superpowers:test-driven-development,superpowers:verification-before-completion
+Goal: Deploy paragraph-aware Piper synthesis without changing reader spans
+
+- Commit: 9e3c87b T-014: normalize paragraph-aware Piper input.
+- Commands run: cargo test paragraph_breaks_do_not_create_synthesis_spans -> RED then green; cargo test -> 38 passed; cargo build --release -> succeeded; codesign --verify --verbose=4 installed binary -> valid.
+- Deployment: booted out the existing LaunchAgent, copied the release binary, explicitly ad-hoc signed it, and bootstrapped gui/501/com.piper-reader.agent.
+- Live verification: LaunchAgent state=running PID 78023; app_started appended to /tmp/piper-reader.err. Socket/HTTP verification follows the app's normal listener startup timing.
+- Decision: D-20260813-1125.
+
+## S-20260813-1128
+Skills: athena,superpowers:test-driven-development,superpowers:verification-before-completion
+Goal: Deploy paragraph-aware Piper synthesis without changing reader spans
+
+- Deployment correction: the first post-install process (PID 78023) exited normally. A single authorized restart produced PID 78080, which remained running through the observation window.
+- Final live evidence: `launchctl print gui/501/com.piper-reader.agent` state=running PID 78080; `lsof -nP -a -p 78080 -iTCP` showed Piper Reader listening on 127.0.0.1:7845; `/tmp/piper-reader.err` contains the corresponding app_started event.
+- Note: curl from this execution sandbox reported connection refused while lsof showed the process-owned listener; do not treat that sandbox client discrepancy as a runtime failure.
+
+## S-20260813-1219
+Skills: athena,git-workflow-automation,superpowers:verification-before-completion
+Goal: Publish the paragraph-safe synthesis patch and release note
+
+- Live acceptance: user confirmed the paragraph-safe synthesis fix works.
+- Release note: README.md Patch Release: Paragraph-Safe Synthesis describes preserved paragraph layout, Piper-only whitespace normalization, and visible post-start error feedback.
+- Publication: user authorized check-in and push to origin/feat/arc-str-text-snapshot; remote SHA verification remains pending after push.

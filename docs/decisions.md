@@ -76,3 +76,30 @@ PRD: FR-016
 Decision: Persist metadata-only structured playback diagnostics to the existing LaunchAgent stderr log. Record a run ID, text length and non-reversible fingerprint, sentence and completed-segment counts, Piper lifecycle and stderr errors, audio queue transitions, and the final playback outcome without recording document text or excerpts.
 Rationale: The next early termination must be diagnosable while protecting private content commonly read by the application and reusing the already-deployed log path.
 Alternatives considered: Short text excerpts would improve immediate readability but persist private content; full input logging would be most revealing but creates an unacceptable privacy exposure; in-memory-only diagnostics would disappear on crash or relaunch.
+
+## D-20260813-1101
+Date: 2026-08-13 11:01
+Inputs: CR-20260813-1101
+PRD: Playback error feedback
+
+Decision: Add a privacy-safe post-start synthesis failure state that is retained while already queued audio drains, then displayed in the GUI as the terminal status. The message contains only failure category, Piper exit code when available, and produced/expected segment counts.
+Rationale: Current behavior silently discards a synthesis error after playback begins, leaving the user without feedback. Preserving queued audio avoids an abrupt cut-off while still showing the failure at the correct terminal point.
+Alternatives considered: Show raw Piper stderr in the UI or diagnostics, rejected because it can contain arbitrary process output and violates the metadata-only privacy boundary. Stop audio immediately, rejected because successfully queued speech should finish.
+
+## D-20260813-1112
+Date: 2026-08-13 11:12
+Inputs: CR-20260813-1109
+PRD: Deployment verification
+
+Decision: Explicitly ad-hoc sign the verified user-local release binary before retrying the authorized LaunchAgent restart.
+Rationale: launchd rejects the linker-signed release with OS_REASON_CODESIGNING even though codesign verification passes; an explicit local ad-hoc signature is the smallest deployment-only correction to test this launchd compatibility hypothesis.
+Alternatives considered: Modify application code, rejected because the release build already passes local tests and the failure occurs before the HTTP server starts. Restore the old binary, rejected because it would discard the authorized fix and is unavailable after replacement.
+
+## D-20260813-1125
+Date: 2026-08-13 11:25
+Inputs: CR-20260813-1125
+PRD: Paragraph-aware Piper input
+
+Decision: Preserve original text spans and byte offsets for the editor/read-along UI, but split synthesis spans only at terminal punctuation and collapse all whitespace in each span to one space before sending it as a Piper input line.
+Rationale: A live reproduction showed that removing newlines eliminates Piper failures. Treating every newline as a sentence boundary creates many paragraph-derived Piper inputs; leaving embedded newlines in a Piper sentence would still create extra CLI lines.
+Alternatives considered: Strip newlines from the editor snapshot, rejected because it would invalidate visible-text offsets and paragraph layout. Keep newline boundaries and only skip blank lines, rejected because that is the current failing behavior.
