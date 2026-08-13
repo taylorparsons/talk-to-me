@@ -103,3 +103,12 @@ PRD: Paragraph-aware Piper input
 Decision: Preserve original text spans and byte offsets for the editor/read-along UI, but split synthesis spans only at terminal punctuation and collapse all whitespace in each span to one space before sending it as a Piper input line.
 Rationale: A live reproduction showed that removing newlines eliminates Piper failures. Treating every newline as a sentence boundary creates many paragraph-derived Piper inputs; leaving embedded newlines in a Piper sentence would still create extra CLI lines.
 Alternatives considered: Strip newlines from the editor snapshot, rejected because it would invalidate visible-text offsets and paragraph layout. Keep newline boundaries and only skip blank lines, rejected because that is the current failing behavior.
+
+## D-20260813-1323
+Date: 2026-08-13 13:23
+Inputs: CR-20260813-1323
+PRD: Failure forensics logging
+
+Decision: Add a separate user-local, append-only failure bundle for Piper synthesis failures at ~/.local/share/piper-reader/diagnostics/piper-failures.jsonl. Each bundle is written only on failure, permissions are owner-read/write, and contains bounded Piper stderr plus a three-segment window (previous, failed, next) of original and normalized Piper input text, with run/segment/span metadata.
+Rationale: The standard stderr log remains metadata-only and cannot reveal a Piper parser/model error. A local, permission-restricted failure-only bundle captures enough input and process context to reproduce and fix a later failure without logging every reading session.
+Alternatives considered: Expand the standard stderr diagnostics, rejected because that violates its existing metadata-only privacy contract. Log only hashes/codepoint summaries, rejected because it cannot reproduce a text-dependent Piper failure. Persist the entire document, rejected as unnecessarily broad exposure.

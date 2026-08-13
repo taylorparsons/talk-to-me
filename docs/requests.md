@@ -340,3 +340,12 @@ implement the change and deploy
 
 ### Request (verbatim):
 it works check it in, push to remote create a patch release note
+
+## CR-20260813-1323
+
+### Metadata
+- **Date:** 2026-08-13 13:23
+- **Source:** chat
+
+### Request (verbatim):
+enable file based logging to capture where this happens againt with the context needed to see the issue and fix later

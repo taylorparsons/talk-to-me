@@ -2,6 +2,7 @@ use std::sync::{Arc, Mutex};
 
 mod app_state;
 mod audio_player;
+mod failure_forensics;
 mod gui;
 mod http_server;
 mod models;

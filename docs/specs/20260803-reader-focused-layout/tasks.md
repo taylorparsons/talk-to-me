@@ -6,6 +6,8 @@
 
 ## DONE
 
+- 2026-08-13: T-016: Added owner-only failure-only JSONL bundles with bounded Piper stderr and adjacent original/normalized segment context; standard diagnostics remain metadata-only. (Implements: FR-020) (Skills: athena, superpowers:test-driven-development, superpowers:verification-before-completion)
+
 - 2026-08-13: T-015: Added the README patch release note and published the user-authorized remote branch update. (Implements: FR-019) (Skills: athena, git-workflow-automation, superpowers:verification-before-completion)
 
 - 2026-08-13: T-014: Stopped treating paragraph/line breaks as synthesis boundaries, normalized whitespace only in Piper input, preserved original reader spans, then deployed the verified and explicitly ad-hoc-signed release. (Implements: FR-018) (Skills: athena, superpowers:test-driven-development, superpowers:verification-before-completion)

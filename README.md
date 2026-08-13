@@ -185,6 +185,7 @@ cargo build --release
 
 - stdout: `/tmp/piper-reader.log`
 - stderr: `/tmp/piper-reader.err`
+- failure forensics: `~/.local/share/piper-reader/diagnostics/piper-failures.jsonl` — written only when Piper synthesis fails; owner-read/write only, with bounded Piper stderr and the previous, failed, and next text segments for local diagnosis.
 
 ## Notes
 

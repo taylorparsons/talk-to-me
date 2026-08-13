@@ -1,3 +1,4 @@
+use crate::failure_forensics::{self, FailureBundle};
 use crate::models::{AudioBuffer, StreamingChunk, TextSpan, TimedSegment, VoiceInfo};
 use crate::playback_diagnostics::{
     Diagnostics, FailureKind, PlaybackEvent, RunId, SynthesisOutcome,
@@ -15,6 +16,7 @@ use std::time::Duration;
 /// Activity timeout in seconds — if no data arrives from Piper for this long, assume it's stuck.
 /// This is generous to cover the initial model load time.
 const ACTIVITY_TIMEOUT_SECS: u64 = 60;
+const MAX_FORENSIC_STDERR_LEN: usize = 8_192;
 
 /// Check if the Piper binary exists and is executable.
 pub fn is_piper_available(path: &Path) -> bool {
@@ -174,6 +176,16 @@ fn synthesize_single_process(
     {
         Ok(output_dir) => output_dir,
         Err(error) => {
+            record_failure_bundle(
+                run_id,
+                FailureKind::StartFailed,
+                0,
+                spans.len(),
+                None,
+                "",
+                text,
+                spans,
+            );
             diagnostics.record(&PlaybackEvent::PiperFailed {
                 run_id,
                 kind: FailureKind::StartFailed,
@@ -211,6 +223,16 @@ fn synthesize_single_process(
     {
         Ok(child) => child,
         Err(error) => {
+            record_failure_bundle(
+                run_id,
+                FailureKind::StartFailed,
+                0,
+                spans.len(),
+                None,
+                "",
+                text,
+                spans,
+            );
             diagnostics.record(&PlaybackEvent::PiperFailed {
                 run_id,
                 kind: FailureKind::StartFailed,
@@ -277,10 +299,12 @@ fn synthesize_single_process(
     let mut current_sentence_idx: usize = 0;
     let mut cumulative_duration = Duration::ZERO;
     let mut timed_out = false;
+    let mut stderr_tail = String::new();
     // Each completion log maps in order to the input line Piper just synthesized.
     loop {
         match log_rx.recv_timeout(activity_timeout) {
             Ok(line) => {
+                push_stderr_tail(&mut stderr_tail, &line);
                 let Some(wav_path) = written_wav_path(&line) else {
                     continue;
                 };
@@ -292,6 +316,16 @@ fn synthesize_single_process(
                     Ok(chunk) => chunk,
                     Err(error) => {
                         let _ = child.kill();
+                        record_failure_bundle(
+                            run_id,
+                            error.kind,
+                            current_sentence_idx,
+                            spans.len(),
+                            None,
+                            &stderr_tail,
+                            text,
+                            spans,
+                        );
                         diagnostics.record(&PlaybackEvent::PiperFailed {
                             run_id,
                             kind: error.kind,
@@ -361,6 +395,16 @@ fn synthesize_single_process(
     let exit_status = child.wait();
 
     if timed_out {
+        record_failure_bundle(
+            run_id,
+            FailureKind::Timeout,
+            current_sentence_idx,
+            spans.len(),
+            None,
+            &stderr_tail,
+            text,
+            spans,
+        );
         diagnostics.record(&PlaybackEvent::PiperFailed {
             run_id,
             kind: FailureKind::Timeout,
@@ -385,6 +429,16 @@ fn synthesize_single_process(
 
     let outcome = match exit_status {
         Ok(status) if !status.success() => {
+            record_failure_bundle(
+                run_id,
+                FailureKind::NonzeroExit,
+                current_sentence_idx,
+                spans.len(),
+                status.code(),
+                &stderr_tail,
+                text,
+                spans,
+            );
             diagnostics.record(&PlaybackEvent::PiperFailed {
                 run_id,
                 kind: FailureKind::NonzeroExit,
@@ -404,6 +458,16 @@ fn synthesize_single_process(
             SynthesisOutcome::Failed
         }
         Err(error) => {
+            record_failure_bundle(
+                run_id,
+                FailureKind::WaitFailed,
+                current_sentence_idx,
+                spans.len(),
+                None,
+                &stderr_tail,
+                text,
+                spans,
+            );
             diagnostics.record(&PlaybackEvent::PiperFailed {
                 run_id,
                 kind: FailureKind::WaitFailed,
@@ -418,6 +482,16 @@ fn synthesize_single_process(
             SynthesisOutcome::Failed
         }
         Ok(_) if current_sentence_idx != spans.len() => {
+            record_failure_bundle(
+                run_id,
+                FailureKind::PartialOutput,
+                current_sentence_idx,
+                spans.len(),
+                None,
+                &stderr_tail,
+                text,
+                spans,
+            );
             diagnostics.record(&PlaybackEvent::PiperFailed {
                 run_id,
                 kind: FailureKind::PartialOutput,
@@ -446,8 +520,47 @@ fn synthesize_single_process(
     Ok(())
 }
 
-fn piper_input_text(text: &str) -> String {
+pub(crate) fn piper_input_text(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn record_failure_bundle(
+    run_id: RunId,
+    kind: FailureKind,
+    produced_segments: usize,
+    expected_segments: usize,
+    status_code: Option<i32>,
+    piper_stderr_tail: &str,
+    text: &str,
+    spans: &[TextSpan],
+) {
+    let bundle = FailureBundle {
+        run_id: run_id.0,
+        failure_kind: kind.as_str().to_string(),
+        produced_segments,
+        expected_segments,
+        status_code,
+        piper_stderr_tail: piper_stderr_tail.to_string(),
+        segments: failure_forensics::segment_window(text, spans, produced_segments),
+    };
+    let _ = failure_forensics::append_failure_bundle(
+        &failure_forensics::default_failure_log_path(),
+        &bundle,
+    );
+}
+
+fn push_stderr_tail(tail: &mut String, line: &str) {
+    if !tail.is_empty() {
+        tail.push('\n');
+    }
+    tail.push_str(line);
+    while tail.len() > MAX_FORENSIC_STDERR_LEN {
+        let mut split_at = tail.len() - MAX_FORENSIC_STDERR_LEN;
+        while split_at < tail.len() && !tail.is_char_boundary(split_at) {
+            split_at += 1;
+        }
+        tail.drain(..split_at);
+    }
 }
 
 fn written_wav_path(line: &str) -> Option<PathBuf> {
@@ -612,6 +725,21 @@ mod tests {
             piper_input_text("First line\n\ncontinues here."),
             "First line continues here."
         );
+    }
+
+    #[test]
+    fn failure_context_keeps_only_adjacent_segments() {
+        let text = "One. Two. Three. Four. Five.";
+        let spans = split_sentences(text);
+
+        let context = crate::failure_forensics::segment_window(text, &spans, 2);
+
+        assert_eq!(context.len(), 3);
+        assert_eq!(context[0].segment_index, 2);
+        assert_eq!(context[1].segment_index, 3);
+        assert_eq!(context[2].segment_index, 4);
+        assert_eq!(context[1].original_text, " Three.");
+        assert_eq!(context[1].piper_input, "Three.");
     }
 
     #[test]

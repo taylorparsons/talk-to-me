@@ -267,7 +267,7 @@ impl PlaybackEvent {
 }
 
 impl FailureKind {
-    fn as_str(self) -> &'static str {
+    pub(crate) fn as_str(self) -> &'static str {
         match self {
             FailureKind::StartFailed => "start_failed",
             FailureKind::Timeout => "timeout",

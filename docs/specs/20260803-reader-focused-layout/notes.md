@@ -280,3 +280,12 @@ Goal: Publish the paragraph-safe synthesis patch and release note
 
 - Publication verified: `git push origin feat/arc-str-text-snapshot` updated origin from 4cfd8cc to 884b754166015eb192ecd2f4e63323f631dd44e3.
 - Remote ref check: `git ls-remote --heads origin refs/heads/feat/arc-str-text-snapshot` returned 884b754166015eb192ecd2f4e63323f631dd44e3.
+
+## S-20260813-1327
+Skills: athena,superpowers:systematic-debugging,superpowers:test-driven-development,superpowers:verification-before-completion
+Goal: Persist bounded local Piper failure context for later diagnosis
+
+- Commands run: cargo test failure_context_keeps_only_adjacent_segments -> RED for missing module then green; cargo test failure_bundle_is_owner_only_jsonl -> passed; cargo test -> 40 passed; cargo build --release -> succeeded; git diff --check -> passed.
+- Decision: D-20260813-1323.
+- Behavior: on a Piper synthesis failure, ~/.local/share/piper-reader/diagnostics/piper-failures.jsonl receives one owner-only JSONL bundle with a three-segment text window and bounded trailing Piper stderr. Normal stderr diagnostics remain metadata-only and successful reads write no bundle.
+- Deployment: pending; no installed binary or LaunchAgent change yet.
