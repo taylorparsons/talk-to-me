@@ -306,3 +306,9 @@ Goal: Draft an unpublished v0.1.1 release for the deployed failure-forensics upd
 - Decisions: D-20260814-0736.
 - Risks / open questions: The release remains unpublished; GitHub currently presents the draft URL under an untagged-draft path even though its tagName is v0.1.1.
 - Merge commit: pending commit.
+
+## S-20260814-0740
+Skills: athena,git-workflow-automation,github:github,superpowers:verification-before-completion
+Goal: Draft an unpublished v0.1.1 release for the deployed failure-forensics update
+
+- Audit commit: 7872fec T-017: draft v0.1.1 failure-forensics release.
