@@ -20,6 +20,7 @@ Make reading the dominant playback experience while keeping interruption and set
 - FR-018: Paragraph and line breaks must remain visible in the reader but must not create Piper input boundaries. Synthesis must split only on terminal punctuation and normalize whitespace within each Piper input line, while retaining original UTF-8 spans for highlighting and sentence restart. (Sources: CR-20260813-1125; D-20260813-1125)
 - FR-019: The README must include a concise patch release note describing paragraph-safe synthesis and the visible post-start Piper failure feedback. (Sources: CR-20260813-1218)
 - FR-020: On a Piper synthesis failure, the app must append a user-owner-only local failure bundle containing bounded Piper stderr and only the previous, failed, and next original/Piper-normalized segments with their run and span metadata. Normal reads and the metadata-only stderr diagnostics must not contain document text. (Sources: CR-20260813-1323; D-20260813-1323)
+- FR-021: The repository must have an unpublished GitHub draft release for the deployed paragraph-safe synthesis and failure-forensics update, named as a patch version and targeting the complete released commit set. (Sources: CR-20260814-0736; D-20260814-0736)
 
 ## Acceptance scenarios
 
@@ -45,6 +46,7 @@ Make reading the dominant playback experience while keeping interruption and set
 - A paragraph-separated document produces the same punctuation-delimited synthesis spans as its whitespace-normalized form, while the reader continues to highlight the original paragraph-preserving spans. (Verifies: FR-018)
 - The README patch release note accurately describes paragraph-safe synthesis and the post-start Piper error feedback without claiming a general Piper reliability guarantee. (Verifies: FR-019)
 - A failed Piper run writes one owner-only JSONL bundle with its run/failure metadata, bounded Piper stderr, and no more than the adjacent three-segment text window; a successful run does not write a bundle or add document text to the standard diagnostics. (Verifies: FR-020)
+- A GitHub release draft named `v0.1.1` targets the remote commit containing the failure-forensics implementation and remains unpublished. (Verifies: FR-021)
 
 ## Boundaries
 

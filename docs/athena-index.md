@@ -1,7 +1,7 @@
 # Athena Feature Index
 
 **Purpose**: Lightweight index to reduce token overhead by loading only active features.
-**Last updated**: 2026-08-13
+**Last updated**: 2026-08-14
 
 ## How to Use This Index
 

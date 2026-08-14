@@ -349,3 +349,12 @@ it works check it in, push to remote create a patch release note
 
 ### Request (verbatim):
 enable file based logging to capture where this happens againt with the context needed to see the issue and fix later
+
+## CR-20260814-0736
+
+### Metadata
+- **Date:** 2026-08-14 07:36
+- **Source:** chat
+
+### Request (verbatim):
+draft a release for this update

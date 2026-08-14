@@ -297,3 +297,12 @@ Goal: Persist bounded local Piper failure context for later diagnosis
 - Commit: 68eccf4 T-016: add local Piper failure forensics.
 - Deployment: copied target/release/piper-tts-reader to /Users/taylorparsons/.local/bin/piper-tts-reader, explicitly ad-hoc signed it, and bootstrapped gui/501/com.piper-reader.agent.
 - Live verification: codesign verification succeeded; LaunchAgent PID 68477 was running after startup. The failure bundle path is intentionally absent until a Piper failure occurs.
+
+## S-20260814-0738
+Skills: athena,git-workflow-automation,github:github,superpowers:verification-before-completion
+Goal: Draft an unpublished v0.1.1 release for the deployed failure-forensics update
+
+- Commands run: cargo test -> 40 passed; git push origin feat/arc-str-text-snapshot -> remote b8cb05c58c8893434beda6f5ae4a3fca7c9a8f4d; gh release create v0.1.1 --draft -> draft created; gh release view v0.1.1 -> isDraft true and target matches.
+- Decisions: D-20260814-0736.
+- Risks / open questions: The release remains unpublished; GitHub currently presents the draft URL under an untagged-draft path even though its tagName is v0.1.1.
+- Merge commit: pending commit.

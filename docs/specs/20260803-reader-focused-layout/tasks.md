@@ -6,6 +6,8 @@
 
 ## DONE
 
+- 2026-08-14: T-017: Pushed the verified failure-forensics change set and created an unpublished GitHub `v0.1.1` draft targeting `b8cb05c58c8893434beda6f5ae4a3fca7c9a8f4d`. (Implements: FR-021) (Skills: athena, git-workflow-automation, github:github, superpowers:verification-before-completion)
+
 - 2026-08-13: T-016: Added owner-only failure-only JSONL bundles with bounded Piper stderr and adjacent original/normalized segment context; standard diagnostics remain metadata-only. (Implements: FR-020) (Skills: athena, superpowers:test-driven-development, superpowers:verification-before-completion)
 
 - 2026-08-13: T-015: Added the README patch release note and published the user-authorized remote branch update. (Implements: FR-019) (Skills: athena, git-workflow-automation, superpowers:verification-before-completion)

@@ -112,3 +112,12 @@ PRD: Failure forensics logging
 Decision: Add a separate user-local, append-only failure bundle for Piper synthesis failures at ~/.local/share/piper-reader/diagnostics/piper-failures.jsonl. Each bundle is written only on failure, permissions are owner-read/write, and contains bounded Piper stderr plus a three-segment window (previous, failed, next) of original and normalized Piper input text, with run/segment/span metadata.
 Rationale: The standard stderr log remains metadata-only and cannot reveal a Piper parser/model error. A local, permission-restricted failure-only bundle captures enough input and process context to reproduce and fix a later failure without logging every reading session.
 Alternatives considered: Expand the standard stderr diagnostics, rejected because that violates its existing metadata-only privacy contract. Log only hashes/codepoint summaries, rejected because it cannot reproduce a text-dependent Piper failure. Persist the entire document, rejected as unnecessarily broad exposure.
+
+## D-20260814-0736
+Date: 2026-08-14 07:36
+Inputs: CR-20260814-0736
+PRD: Release documentation
+
+Decision: Create an unpublished GitHub draft release named v0.1.1, targeting the forensic-logging commit on feat/arc-str-text-snapshot.
+Rationale: This is the first repository tag and the user asked to draft, not publish, a patch release for the deployed paragraph-safe synthesis and failure-forensics update.
+Alternatives considered: Publishing immediately was rejected because a draft preserves the user review gate; targeting the prior remote commit was rejected because it omits the deployed forensic logging change.
