@@ -322,3 +322,11 @@ Goal: Prevent punctuation-only trailing spans from reaching Piper
 - Commands run: focused tracker suite -> 5 passed; `cargo test` -> 41 passed, 0 failed; `cargo build --release` -> completed; `git diff --check` -> passed.
 - Scope: `split_sentences` now emits a trailing span only when it contains an alphanumeric character. The original document remains unchanged; preceding sentence spans retain their original byte offsets. No Piper process, installed binary, LaunchAgent, or deployment was changed.
 - Risks / open questions: the installed app has not been replaced. A separately authorized local runtime check should exercise a formerly failing document after deployment.
+
+## S-20260830-1146
+Skills: athena,superpowers:verification-before-completion
+Goal: Record the T-018 implementation receipt
+
+- Commit: 8c42e0c (`fix: skip punctuation-only Piper tails`) implements T-018 / FR-022 on branch `codex/fix-trailing-punctuation`.
+- Evidence: post-commit `cargo test` -> 41 passed, 0 failed; `cargo build --release` -> completed; `git diff --check HEAD` -> passed.
+- Deployment authorization: not granted; the installed user-local binary and LaunchAgent were not modified.
