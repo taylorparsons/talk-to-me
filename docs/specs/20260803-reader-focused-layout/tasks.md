@@ -1,10 +1,11 @@
 # Tasks — Reader-focused playback layout
 
 ## NEXT
-
 - T-003: Build, run regression tests, and visually verify the reader-focused playback layout. (Implements: FR-009, FR-010, FR-011, FR-012, FR-013, FR-014, FR-015) (Skills: athena, superpowers:verification-before-completion)
 
 ## DONE
+
+- 2026-08-30: T-018: Excluded trailing punctuation-only spans from Piper synthesis while preserving the preceding speech-bearing span and its original byte offsets. (Implements: FR-022) (Skills: athena, superpowers:test-driven-development, superpowers:verification-before-completion)
 
 - 2026-08-14: T-017: Pushed the verified failure-forensics change set and created an unpublished GitHub `v0.1.1` draft targeting `b8cb05c58c8893434beda6f5ae4a3fca7c9a8f4d`. (Implements: FR-021) (Skills: athena, git-workflow-automation, github:github, superpowers:verification-before-completion)
 

@@ -312,3 +312,13 @@ Skills: athena,git-workflow-automation,github:github,superpowers:verification-be
 Goal: Draft an unpublished v0.1.1 release for the deployed failure-forensics update
 
 - Audit commit: 7872fec T-017: draft v0.1.1 failure-forensics release.
+
+## S-20260830-1145
+Skills: athena,superpowers:brainstorming,superpowers:using-git-worktrees,superpowers:test-driven-development,superpowers:verification-before-completion
+Goal: Prevent punctuation-only trailing spans from reaching Piper
+
+- Request: CR-20260830-1142 authorized the approved trailing-punctuation fix; decision D-20260830-1142 preserves reader text/offsets while withholding no-alphanumeric trailing payloads from Piper.
+- Red/green: `cargo test text_tracker::tests::split_sentences_excludes_trailing_closing_punctuation_without_shifting_sentence_span -- --exact` first failed with spans `[0,10)` and `[10,11)`, then passed after the splitter excluded the trailing closing-punctuation span.
+- Commands run: focused tracker suite -> 5 passed; `cargo test` -> 41 passed, 0 failed; `cargo build --release` -> completed; `git diff --check` -> passed.
+- Scope: `split_sentences` now emits a trailing span only when it contains an alphanumeric character. The original document remains unchanged; preceding sentence spans retain their original byte offsets. No Piper process, installed binary, LaunchAgent, or deployment was changed.
+- Risks / open questions: the installed app has not been replaced. A separately authorized local runtime check should exercise a formerly failing document after deployment.

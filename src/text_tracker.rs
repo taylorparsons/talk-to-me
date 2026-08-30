@@ -57,7 +57,7 @@ pub fn split_sentences(text: &str) -> Vec<TextSpan> {
     // Handle trailing segment (no terminal delimiter)
     if let Some(start) = segment_start {
         let segment_text = &text[start..text.len()];
-        if !segment_text.trim().is_empty() {
+        if segment_text.chars().any(char::is_alphanumeric) {
             spans.push(TextSpan {
                 start,
                 end: text.len(),
@@ -208,6 +208,13 @@ impl Default for TextPositionTracker {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn split_sentences_excludes_trailing_closing_punctuation_without_shifting_sentence_span() {
+        let text = "Read this.)";
+
+        assert_eq!(split_sentences(text), vec![TextSpan { start: 0, end: 10 }]);
+    }
 
     #[test]
     fn sentence_suffix_starts_at_the_selected_full_document_span() {

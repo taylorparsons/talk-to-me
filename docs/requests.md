@@ -358,3 +358,12 @@ enable file based logging to capture where this happens againt with the context 
 
 ### Request (verbatim):
 draft a release for this update
+
+## CR-20260830-1142
+
+### Metadata
+- **Date:** 2026-08-30 11:42
+- **Source:** chat
+
+### Request (verbatim):
+fix is apprved
