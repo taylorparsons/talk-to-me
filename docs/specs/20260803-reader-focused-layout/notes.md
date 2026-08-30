@@ -334,3 +334,14 @@ Goal: Correct the Piper failure-forensics record from independent review
 - Correction to prior inference: the failure is not a generic stdin-EOF problem, and no successfully written final WAV is discarded. Preceding `Wrote` events equal the recorded produced-segment count and are decoded/queued immediately.
 - Next verification before any implementation: reproduce the exact recorded failed Piper input privately using Piper 1.4.2, the same voice, and an isolated output directory; then create a red splitter regression for a sentence-ending delimiter followed by trailing closing punctuation.
 - No source, binary, service, or deployment change was made.
+
+## S-20260830-1155
+Skills: athena,superpowers:finishing-a-development-branch,superpowers:verification-before-completion
+Goal: Merge and deploy the trailing punctuation synthesis fix
+
+- Request: CR-20260830-1148 authorized local merge and deployment; D-20260830-1148 selected the merged release artifact.
+- Merge: `27fda2c` merged `codex/fix-trailing-punctuation` into `feat/arc-str-text-snapshot`; prior diagnostic records were checkpointed in `a813224` before resolving only append-log conflicts.
+- Build verification: merged `cargo test` -> 41 passed, 0 failed; `cargo build --release` -> completed; `git diff --check HEAD` -> passed.
+- Deployment: the root-owned `/usr/local/bin` target could not be updated because sudo requires an interactive administrator password. The active user LaunchAgent instead runs `/Users/taylorparsons/.local/bin/piper-tts-reader`; the merged release was copied there, ad-hoc signed, and `gui/501/com.piper-reader.agent` was restarted.
+- Runtime verification: first restart raced an old port owner and disabled the HTTP server; after a clean second restart, launchd reported PID 37965 running and `GET /status` with an extension Origin returned 200 idle with Amy. A synthetic `Read this.)` POST returned 200 speaking, then 200 idle; POST `/stop` returned 200. Failure bundles remained 22 before and after.
+- Artifact note: the installed binary is ad-hoc signed and passed `codesign --verify`; its raw SHA-256 differs from the unsigned release artifact because signing changes the Mach-O signature bytes.
