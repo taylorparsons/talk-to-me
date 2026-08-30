@@ -121,3 +121,21 @@ PRD: Release documentation
 Decision: Create an unpublished GitHub draft release named v0.1.1, targeting the forensic-logging commit on feat/arc-str-text-snapshot.
 Rationale: This is the first repository tag and the user asked to draft, not publish, a patch release for the deployed paragraph-safe synthesis and failure-forensics update.
 Alternatives considered: Publishing immediately was rejected because a draft preserves the user review gate; targeting the prior remote commit was rejected because it omits the deployed forensic logging change.
+
+## D-20260830-1142
+Date: 2026-08-30 11:42
+Inputs: CR-20260830-1142
+PRD: FR-022
+
+Decision: Preserve every original-text span used by the reader, but exclude a span whose Piper-normalized payload contains no alphanumeric content from synthesis input.
+Rationale: The confirmed failing tail is punctuation-only; it has no speech content, produces no Piper WAV, and must not be sent to Piper. Preserving source spans keeps selection and offsets stable for all normal sentences.
+Alternatives considered: Treat Piper exit code 1 after audio as success was rejected because it would conceal real post-start synthesis failures. Removing punctuation from the document was rejected because it would change reader text and offsets.
+
+## D-20260830-1148
+Date: 2026-08-30 11:48
+Inputs: CR-20260830-1148
+PRD: FR-022
+
+Decision: Merge the verified trailing-punctuation fix and deploy only the release binary built from the merged source.
+Rationale: The regression test and full suite verify the minimal splitter repair; deployment requires the merged artifact rather than the prior worktree build.
+Alternatives considered: Leaving the branch unmerged or deploying an unmerged worktree artifact was rejected because the user explicitly authorized merge and deployment.

@@ -27,6 +27,7 @@
 - FR-018: Paragraph and line breaks must remain visible in the reader but must not create Piper input boundaries. Synthesis must split only on terminal punctuation and normalize whitespace within each Piper input line, while retaining original UTF-8 spans for highlighting and sentence restart. (Sources: CR-20260813-1125; D-20260813-1125)
 - FR-019: The README must include a concise patch release note describing paragraph-safe synthesis and the visible post-start Piper failure feedback. (Sources: CR-20260813-1218)
 - FR-020: On a Piper synthesis failure, the app must append a user-owner-only local failure bundle containing bounded Piper stderr and only the previous, failed, and next original/Piper-normalized segments with their run and span metadata. Normal reads and the metadata-only stderr diagnostics must not contain document text. (Sources: CR-20260813-1323; D-20260813-1323)
+- FR-022: A trailing span whose Piper-normalized payload contains no alphanumeric content must remain unchanged in reader text but must not be sent to Piper. All speech-bearing spans must retain their original byte offsets and synthesis order. (Sources: CR-20260830-1148; D-20260830-1148)
 
 ## Release documentation
 
