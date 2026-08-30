@@ -33,6 +33,10 @@
 - FR-007: The public README must document the repaired large-text playback behavior and distinguish the verified runtime observation from a general memory-use guarantee. (Sources: CR-20260801-1159; D-20260801-1159)
 - FR-021: The repository must have an unpublished GitHub draft release for the deployed paragraph-safe synthesis and failure-forensics update, named as a patch version and targeting the complete released commit set. (Sources: CR-20260814-0736; D-20260814-0736)
 
+## Operational evidence
+
+- 2026-08-30 diagnostic review: Current owner-only failure bundles show a recurring trailing punctuation-only Piper input that yields no audio, then exits with `wave.Error: # channels not specified`. The reviewed evidence and its non-deployment boundary are recorded in the active feature notes. (Sources: CR-20260830-1104; CR-20260830-1112)
+
 ## Shipped
 
 - Public-release hygiene completed: tracked content and reachable history were scanned with no confirmed secret or identifying local-path exposure; `.gitignore` now covers common local secrets and artifacts. Evidence: `f29c150`, `docs/specs/20260730-public-release-hygiene/notes.md`. (Sources: CR-20260730-1432; D-20260730-1432)

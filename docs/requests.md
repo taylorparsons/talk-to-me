@@ -358,3 +358,30 @@ enable file based logging to capture where this happens againt with the context 
 
 ### Request (verbatim):
 draft a release for this update
+
+## CR-20260830-1104
+
+### Metadata
+- **Date:** 2026-08-30 11:04
+- **Source:** chat
+
+### Request (verbatim):
+update the notes.md with what has been tried
+
+## CR-20260830-1112
+
+### Metadata
+- **Date:** 2026-08-30 11:12
+- **Source:** chat
+
+### Request (verbatim):
+yes use this to correct it
+
+## CR-20260830-1148
+
+### Metadata
+- **Date:** 2026-08-30 11:48
+- **Source:** chat
+
+### Request (verbatim):
+merge and deploy

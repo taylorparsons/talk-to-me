@@ -312,3 +312,25 @@ Skills: athena,git-workflow-automation,github:github,superpowers:verification-be
 Goal: Draft an unpublished v0.1.1 release for the deployed failure-forensics update
 
 - Audit commit: 7872fec T-017: draft v0.1.1 failure-forensics release.
+
+## S-20260830-1104
+Skills: athena,superpowers:systematic-debugging
+Goal: Record the current Piper failure-forensics review
+
+- Request: CR-20260830-1104 asked to update notes with what has been tried.
+- Read-only evidence: inspected the owner-only failure journal at `~/.local/share/piper-reader/diagnostics/piper-failures.jsonl`, the configured `/tmp/piper-reader.err` and `/tmp/piper-reader.log` files, LaunchAgent state, installed-binary metadata, and the relevant Piper streaming/failure-forensics source.
+- Journal result: 21 valid JSONL failure bundles, latest modification 2026-08-29 11:55:52 PDT. Every bundle is `nonzero_exit`, status code 1, and records one fewer produced segment than expected (ranges observed: 8/9 through 25/26).
+- Piper stderr result (corrected after independent review): all 21 bundles contain a Python traceback ending `wave.Error: # channels not specified`; none match model/ONNX or memory/allocator failures. Each failed run sends a one-character punctuation-only final input span to Piper; that span produces no `Wrote` event or valid WAV, then Piper's WAV close raises this error. The preceding `Wrote` events map exactly to the recorded produced segments, so no successfully written final WAV is being discarded.
+- Runtime/install state: `gui/501/com.piper-reader.agent` is currently not running and reports last exit code 0. Its installed program is `/Users/taylorparsons/.local/bin/piper-tts-reader` (modified 2026-08-13), which differs from this checkout's `target/release/piper-tts-reader` (modified 2026-08-19). `/tmp/piper-reader.err` was last modified 2026-08-28, so it does not contain the latest journal evidence.
+- Privacy: no captured document segments or raw stderr were copied into this note; the source remains the owner-only failure journal.
+- No source, binary, service, or deployment change was made. Before any fix, reproduce the exact recorded failed Piper input privately with Piper 1.4.2, the same voice, and an isolated output directory; then add a red splitter regression test for sentence-ending punctuation followed by trailing closing punctuation. (Correction source: CR-20260830-1112.)
+
+## S-20260830-1113
+Skills: athena,superpowers:systematic-debugging
+Goal: Correct the Piper failure-forensics record from independent review
+
+- Request: CR-20260830-1112 authorized correcting the prior failure-forensics note using Sol's independent read-only review.
+- Correction: all 21 failures are caused by a one-character punctuation-only trailing Piper input span. Piper 1.4.2 yields zero audio and no `Wrote` event for that span, then exits code 1 while closing an unconfigured WAV with `wave.Error: # channels not specified`.
+- Correction to prior inference: the failure is not a generic stdin-EOF problem, and no successfully written final WAV is discarded. Preceding `Wrote` events equal the recorded produced-segment count and are decoded/queued immediately.
+- Next verification before any implementation: reproduce the exact recorded failed Piper input privately using Piper 1.4.2, the same voice, and an isolated output directory; then create a red splitter regression for a sentence-ending delimiter followed by trailing closing punctuation.
+- No source, binary, service, or deployment change was made.
