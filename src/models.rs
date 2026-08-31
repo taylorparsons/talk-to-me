@@ -42,6 +42,7 @@ pub enum AppStatus {
     Idle,
     Synthesizing { progress_text: String },
     Playing,
+    Paused,
     Error { message: String },
 }
 

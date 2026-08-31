@@ -271,6 +271,7 @@ pub fn handle_status(request: Request, app_state: &Arc<Mutex<AppState>>, origin:
     let status_str = match &state.status {
         AppStatus::Idle => "idle",
         AppStatus::Playing => "playing",
+        AppStatus::Paused => "paused",
         AppStatus::Synthesizing { .. } => "synthesizing",
         AppStatus::Error { .. } => "idle", // report as idle for extension purposes
     };

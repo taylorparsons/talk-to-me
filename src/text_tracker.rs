@@ -1,7 +1,7 @@
 use crate::models::{TextSpan, TimedSegment};
 use std::time::Duration;
 
-/// Split text into sentences at punctuation boundaries (. ! ? \n).
+/// Split text into sentences at punctuation boundaries (. ! ?).
 /// The delimiter is included in the preceding sentence.
 /// Empty segments from consecutive delimiters or leading/trailing whitespace are excluded.
 /// Returns byte-offset spans for each sentence in the original text.
@@ -18,7 +18,7 @@ pub fn split_sentences(text: &str) -> Vec<TextSpan> {
 
     while i < bytes.len() {
         let ch = bytes[i];
-        let is_delimiter = ch == b'.' || ch == b'!' || ch == b'?' || ch == b'\n';
+        let is_delimiter = ch == b'.' || ch == b'!' || ch == b'?';
 
         if segment_start.is_none() {
             // Look for start of a non-empty segment
@@ -57,7 +57,7 @@ pub fn split_sentences(text: &str) -> Vec<TextSpan> {
     // Handle trailing segment (no terminal delimiter)
     if let Some(start) = segment_start {
         let segment_text = &text[start..text.len()];
-        if !segment_text.trim().is_empty() {
+        if segment_text.chars().any(char::is_alphanumeric) {
             spans.push(TextSpan {
                 start,
                 end: text.len(),
@@ -66,6 +66,15 @@ pub fn split_sentences(text: &str) -> Vec<TextSpan> {
     }
 
     spans
+}
+
+/// Return the selected sentence and every sentence after it using byte offsets
+/// from the unchanged full document. The selected span must exactly match a
+/// sentence boundary from [`split_sentences`].
+pub fn sentence_suffix(text: &str, selected: &TextSpan) -> Option<Vec<TextSpan>> {
+    let spans = split_sentences(text);
+    let selected_index = spans.iter().position(|span| span == selected)?;
+    Some(spans.into_iter().skip(selected_index).collect())
 }
 
 /// Estimate timing for segments based on proportional character count.
@@ -180,6 +189,7 @@ impl TextPositionTracker {
 
     /// Reset the tracker state.
     pub fn reset(&mut self) {
+        self.segments.clear();
         self.current_index = None;
     }
 
@@ -192,5 +202,66 @@ impl TextPositionTracker {
 impl Default for TextPositionTracker {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn split_sentences_excludes_trailing_closing_punctuation_without_shifting_sentence_span() {
+        let text = "Read this.)";
+
+        assert_eq!(split_sentences(text), vec![TextSpan { start: 0, end: 10 }]);
+    }
+
+    #[test]
+    fn sentence_suffix_starts_at_the_selected_full_document_span() {
+        let text = "Intro. Café starts. Last.";
+        let selected = TextSpan { start: 6, end: 20 };
+
+        assert_eq!(
+            sentence_suffix(text, &selected),
+            Some(vec![
+                TextSpan { start: 6, end: 20 },
+                TextSpan { start: 20, end: 26 },
+            ])
+        );
+    }
+
+    #[test]
+    fn sentence_suffix_rejects_a_partial_or_stale_span() {
+        let text = "Intro. Café starts. Last.";
+
+        assert_eq!(sentence_suffix(text, &TextSpan { start: 7, end: 20 }), None);
+    }
+
+    #[test]
+    fn paragraph_breaks_do_not_create_synthesis_spans() {
+        let text = "First line\n\ncontinues here. Next sentence.";
+
+        assert_eq!(
+            split_sentences(text),
+            vec![
+                TextSpan { start: 0, end: 27 },
+                TextSpan { start: 27, end: 42 },
+            ]
+        );
+    }
+
+    #[test]
+    fn reset_discards_segments_from_previous_playback() {
+        let mut tracker = TextPositionTracker::new();
+        tracker.append_segment(TimedSegment {
+            text: "first read.".to_string(),
+            span: TextSpan { start: 0, end: 11 },
+            start_time: Duration::ZERO,
+            end_time: Duration::from_secs(1),
+        });
+
+        tracker.reset();
+
+        assert_eq!(tracker.update(Duration::from_millis(500)), None);
     }
 }

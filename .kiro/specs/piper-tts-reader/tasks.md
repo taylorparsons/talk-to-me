@@ -6,14 +6,14 @@ This plan implements a Rust macOS desktop application using eframe/egui for GUI,
 
 ## Tasks
 
-- [ ] 1. Set up project structure and core data models
-  - [ ] 1.1 Initialize Cargo project and define dependencies
+- [x] 1. Set up project structure and core data models
+  - [x] 1.1 Initialize Cargo project and define dependencies
     - Create `Cargo.toml` with dependencies: `eframe`, `egui`, `rodio`, `serde`, `serde_json`, `anyhow`, `proptest` (dev)
     - Create `src/main.rs` with a minimal eframe app skeleton that opens a window
     - Create module files: `src/models.rs`, `src/voice_manager.rs`, `src/tts_engine.rs`, `src/audio_player.rs`, `src/text_tracker.rs`, `src/speed_control.rs`, `src/app_state.rs`, `src/gui.rs`
     - _Requirements: 8.2_
 
-  - [ ] 1.2 Implement core data models and enums
+  - [x] 1.2 Implement core data models and enums
     - In `src/models.rs`, define: `VoiceInfo`, `Quality`, `AppStatus`, `AudioBuffer`, `TextSpan`, `TimedSegment`, `SynthesisResult`, `SpeedSettings`
     - Implement `SpeedSettings` with `MIN`, `MAX`, `DEFAULT` constants, `clamp()`, and `display_speed_multiplier()` methods
     - Implement `Default` trait for `SpeedSettings` returning `length_scale = 1.0`
@@ -25,15 +25,15 @@ This plan implements a Rust macOS desktop application using eframe/egui for GUI,
     - **Property 7: Speed multiplier display correctness**
     - **Validates: Requirements 7.2, 7.5**
 
-- [ ] 2. Implement Speed Control and configuration persistence
-  - [ ] 2.1 Implement SpeedControl component
+- [x] 2. Implement Speed Control and configuration persistence
+  - [x] 2.1 Implement SpeedControl component
     - In `src/speed_control.rs`, implement `SpeedControl` struct with `get_length_scale()`, `set_length_scale()`, `get_display_label()`, `is_adjustable()` methods
     - Implement clamping logic so any input is constrained to [0.5, 2.0]
     - Implement display label formatting as `"{multiplier:.1}x"` where multiplier = 1.0 / length_scale
     - Add `set_adjustable(bool)` to control whether the slider is interactive (disabled during playback)
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5_
 
-  - [ ] 2.2 Implement settings persistence (load/save config file)
+  - [x] 2.2 Implement settings persistence (load/save config file)
     - Define a `Settings` struct with `length_scale: f32` field, derive `Serialize`/`Deserialize`
     - Implement `save()` to write JSON to `~/.config/piper-reader/settings.json`, creating parent directories if needed
     - Implement `load()` to read and parse the config file; return `SpeedSettings::DEFAULT` if missing or invalid
@@ -43,8 +43,8 @@ This plan implements a Rust macOS desktop application using eframe/egui for GUI,
     - **Property 9: Speed setting persistence round-trip**
     - **Validates: Requirement 7.6**
 
-- [ ] 3. Implement Voice Manager
-  - [ ] 3.1 Implement voice discovery from filesystem
+- [x] 3. Implement Voice Manager
+  - [x] 3.1 Implement voice discovery from filesystem
     - In `src/voice_manager.rs`, implement `discover_voices(models_dir: &Path) -> Vec<VoiceInfo>`
     - Scan directory for `.onnx` files, look for matching `.onnx.json` config files (same stem + `.onnx.json`)
     - Parse JSON config to extract name, language, quality fields
@@ -56,8 +56,8 @@ This plan implements a Rust macOS desktop application using eframe/egui for GUI,
     - **Property 2: Voice model pairing correctness**
     - **Validates: Requirements 2.2, 2.6**
 
-- [ ] 4. Implement sentence splitting and timing data generation
-  - [ ] 4.1 Implement sentence splitter
+- [x] 4. Implement sentence splitting and timing data generation
+  - [x] 4.1 Implement sentence splitter
     - Create `src/text_tracker.rs` with a `split_sentences(text: &str) -> Vec<TextSpan>` function
     - Split at punctuation boundaries (`.`, `!`, `?`, `\n`), including the delimiter in the preceding sentence
     - Exclude empty segments from consecutive delimiters or leading/trailing whitespace
@@ -68,7 +68,7 @@ This plan implements a Rust macOS desktop application using eframe/egui for GUI,
     - **Property 11: Sentence splitting and text reconstruction**
     - **Validates: Requirements 10.1, 10.6**
 
-  - [ ] 4.3 Implement fallback timing estimation
+  - [x] 4.3 Implement fallback timing estimation
     - In `src/text_tracker.rs`, implement `estimate_timing(spans: &[TextSpan], text: &str, total_duration: Duration) -> Vec<TimedSegment>`
     - Assign each sentence a duration proportional to its character count relative to total character count
     - Ensure first segment starts at zero, segments are contiguous, and last segment ends at total_duration
@@ -79,8 +79,8 @@ This plan implements a Rust macOS desktop application using eframe/egui for GUI,
     - **Property 12: TimedSegment structural integrity**
     - **Validates: Requirements 6.5, 10.2, 10.3**
 
-- [ ] 5. Implement Text Position Tracker (lookup logic)
-  - [ ] 5.1 Implement TextPositionTracker with binary search lookup
+- [x] 5. Implement Text Position Tracker (lookup logic)
+  - [x] 5.1 Implement TextPositionTracker with binary search lookup
     - In `src/text_tracker.rs`, implement `TextPositionTracker` struct with `load_timing_data()`, `update(position: Duration) -> Option<TextSpan>`, `reset()`, `get_current_segment_index()` methods
     - Use binary search over the sorted `TimedSegment` list to find the segment where `start_time <= position < end_time`
     - Return `None` if position is before first segment's start or at/after last segment's end
@@ -90,11 +90,11 @@ This plan implements a Rust macOS desktop application using eframe/egui for GUI,
     - **Property 5: Playback position to segment lookup correctness**
     - **Validates: Requirements 6.1, 6.4, 10.4, 10.5**
 
-- [ ] 6. Checkpoint - Core utilities validated
+- [x] 6. Checkpoint - Core utilities validated
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 7. Implement TTS Engine
-  - [ ] 7.1 Implement Piper CLI availability check and subprocess invocation
+- [x] 7. Implement TTS Engine
+  - [x] 7.1 Implement Piper CLI availability check and subprocess invocation
     - In `src/tts_engine.rs`, implement `is_piper_available(path: &Path) -> bool` to check binary existence and execute permission
     - Implement `get_piper_path() -> PathBuf` to locate the Piper binary (check common paths or config)
     - Implement `synthesize_with_timing(text: &str, voice: &VoiceInfo, length_scale: f32) -> Result<SynthesisResult>` which:
@@ -123,8 +123,8 @@ This plan implements a Rust macOS desktop application using eframe/egui for GUI,
     - **Property 13: Error propagation with stderr truncation**
     - **Validates: Requirements 4.6, 8.5, 9.2**
 
-- [ ] 8. Implement Audio Player
-  - [ ] 8.1 Implement audio playback with rodio
+- [x] 8. Implement Audio Player
+  - [x] 8.1 Implement audio playback with rodio
     - In `src/audio_player.rs`, implement `AudioPlayer` struct wrapping rodio's `OutputStream` and `Sink`
     - Implement `play(audio: AudioBuffer) -> Result<()>` to decode WAV data and begin streaming
     - Implement `stop()` to halt playback immediately
@@ -133,8 +133,8 @@ This plan implements a Rust macOS desktop application using eframe/egui for GUI,
     - Handle errors: unavailable audio device, invalid WAV data
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6_
 
-- [ ] 9. Implement Application State Machine
-  - [ ] 9.1 Implement AppState with state transitions and background synthesis
+- [x] 9. Implement Application State Machine
+  - [x] 9.1 Implement AppState with state transitions and background synthesis
     - In `src/app_state.rs`, implement `AppState` struct holding current text, selected voice, speed control, playback state, and text tracker
     - Implement state enum matching `AppStatus` (Idle, Synthesizing, Playing, Error)
     - Implement `on_play_clicked()`: validate text non-empty, check Piper available, transition to Synthesizing, spawn background thread for synthesis
@@ -149,8 +149,8 @@ This plan implements a Rust macOS desktop application using eframe/egui for GUI,
     - **Property 10: State machine validity invariant**
     - **Validates: Requirement 8.1**
 
-- [ ] 10. Implement GUI Layer
-  - [ ] 10.1 Implement egui-based GUI with all controls
+- [x] 10. Implement GUI Layer
+  - [x] 10.1 Implement egui-based GUI with all controls
     - In `src/gui.rs`, implement the eframe `App` trait for the main application struct
     - Render multi-line text area (max 100,000 characters) with input length enforcement
     - Render voice dropdown populated from `VoiceManager` results, with default selection of first voice
@@ -163,11 +163,11 @@ This plan implements a Rust macOS desktop application using eframe/egui for GUI,
     - Show "no voices available" message when voice list is empty
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 2.3, 2.4, 3.1, 3.2, 3.3, 6.2, 6.3, 6.6, 7.1, 7.2, 7.3, 7.4, 8.7, 9.1_
 
-- [ ] 11. Checkpoint - All components implemented
+- [x] 11. Checkpoint - All components implemented
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 12. Integration and wiring
-  - [ ] 12.1 Wire all components together in main.rs
+- [x] 12. Integration and wiring
+  - [x] 12.1 Wire all components together in main.rs
     - In `src/main.rs`, initialize eframe with native options (window title, size)
     - On startup: load settings, discover voices, check Piper availability
     - Create `AppState` with all components wired together
@@ -183,7 +183,7 @@ This plan implements a Rust macOS desktop application using eframe/egui for GUI,
     - Test: state transitions follow valid paths through a full play cycle
     - _Requirements: 1.3, 4.5, 7.6, 8.1_
 
-- [ ] 13. Final checkpoint - Ensure all tests pass
+- [x] 13. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes

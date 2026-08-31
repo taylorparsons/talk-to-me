@@ -11,6 +11,22 @@ A lightweight macOS desktop app built in Rust that reads text aloud using Piper 
 - Streaming synthesis — audio starts playing after model loads, no waiting for full text
 - Low memory footprint (shells out to Piper CLI, doesn't embed ONNX runtime)
 
+## Performance
+
+- **Zero-copy text rendering** — the GUI borrows the editor buffer directly instead of cloning it every frame
+- **Arc\<str\> playback snapshot** — when you press Play, the current text is captured as an immutable `Arc<str>` shared cheaply (O(1) refcount bump) with the synthesis thread; no full-string allocations per frame
+- **Property-based tests** — proptest validates snapshot correctness, immutability during playback, buffer-length invariants, and stop-reset behavior across thousands of randomized inputs
+
+## Recent Update: Reliable Large-Text Playback
+
+The read-along tracker now clears timed spans when playback stops or completes. This prevents offsets from a previous read from being applied to a new text snapshot, including text with multi-byte punctuation such as curly quotes.
+
+In a verified large-file run, the app completed playback without the former UTF-8 boundary panic. Resident memory rose while audio was buffered, then returned below its pre-playback level once the read finished; this is an observed run result, not a general memory-use guarantee.
+
+## Patch Release: Paragraph-Safe Synthesis
+
+Paragraph and line breaks now remain intact in the editor and read-along view, but no longer create separate Piper inputs. The app normalizes whitespace only when sending each punctuation-delimited sentence to Piper, preserving the original text spans for highlighting and sentence restart. If Piper does stop after speech has started, the app finishes already queued audio and then shows its exit code and completed segment count instead of silently stopping.
+
 ## Quick Setup
 
 Run the setup script to install all dependencies and build the release binary in one step:
@@ -75,6 +91,9 @@ cargo run
 # Release mode (optimized, faster startup)
 cargo build --release
 ./target/release/piper-tts-reader
+
+# Run tests
+cargo test
 ```
 
 ## Usage
@@ -166,6 +185,7 @@ cargo build --release
 
 - stdout: `/tmp/piper-reader.log`
 - stderr: `/tmp/piper-reader.err`
+- failure forensics: `~/.local/share/piper-reader/diagnostics/piper-failures.jsonl` — written only when Piper synthesis fails; owner-read/write only, with bounded Piper stderr and the previous, failed, and next text segments for local diagnosis.
 
 ## Notes
 
